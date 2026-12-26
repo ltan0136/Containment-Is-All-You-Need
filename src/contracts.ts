@@ -96,6 +96,7 @@ export const journal = z
   .max(100);
 export const roles = [
   'wazuh',
+  'otel',
   'journal',
   'receipt_reader',
   'client',

@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { call } from '../src/http.ts';
+import { normalizeLog } from '../src/integrations/otlp.ts';
+import { client } from '../tools/client.ts';
+import { logSample } from '../tools/log-fixture.ts';
+import { fixture } from './stack.ts';
+
+test('OTLP checks its own source, time, reference, event namespace and duplicate attributes', async (t) => {
+  const { lab, c, dispose } = fixture();
+  t.after(dispose);
+  await lab.startAll();
+  const send = (body: unknown) => call(c, 'control', 'otel', '/v1/logs', body);
+  const sample = logSample('sale', '001');
+  assert.equal((await send(sample)).status, 422);
+  assert.throws(() => normalizeLog(sample, Date.now() + 301000), /outside_time_window/);
+  assert.equal((await call(c, 'control', 'wazuh', '/v1/logs', sample)).status, 403);
+  assert.equal((await call(c, 'control', 'detector', '/v1/alerts', normalizeLog(sample))).status, 400);
+  const a = client(c, 'store-A17', 'sale', 1);
+  await a.core();
+  await a.core('second', 'second');
+  const other = logSample('sale', '002');
+  other.resourceLogs[0].resource.attributes[0].value.stringValue = 'other';
+  assert.equal((await send(other)).status, 422);
+  const dup = logSample('sale', '003');
+  const attrs = dup.resourceLogs[0].scopeLogs[0].logRecords[0].attributes;
+  attrs.push(attrs[0]);
+  assert.equal((await send(dup)).status, 422);
+  assert.equal((await send(sample)).status, 200);
+  assert.equal((await send(sample)).status, 200);
+  assert.equal((await send(logSample('second', '001'))).status, 409);
+  const x = await a.find((i) => i.state === 'waiting');
+  assert.equal(x.signalCount, 1);
+  assert.equal((await a.sensitive()).status, 423);
+  const info = await call(c, 'control', 'observer', `/v1/incidents/${x.id}`);
+  assert.doesNotMatch(JSON.stringify(info.data), /Synthetic diagnostic|resourceLogs/);
+});

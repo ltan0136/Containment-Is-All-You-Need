@@ -6,6 +6,7 @@ import { requestRecheck } from '../control/evidence.ts';
 import { reconciler } from '../control/reconcile.ts';
 import { repository } from '../control/store.ts';
 import { authorize, call, Problem, schedule, server } from '../http.ts';
+import { normalizeLog } from '../integrations/otlp.ts';
 import { incoming } from '../integrations/wazuh.ts';
 import { signature } from '../review.ts';
 
@@ -45,7 +46,8 @@ export function control(c: Config) {
   app.post('/v1/alerts', async (req, res) => {
     authorize(req, c.tokens, 'detector');
     const signal = alert.parse(req.body);
-    if (signal.id.startsWith('wz-')) throw new Problem(400, 'reserved_namespace');
+    if (signal.id.startsWith('wz-') || signal.id.startsWith('ot-'))
+      throw new Problem(400, 'reserved_namespace');
     return res.status(202).send(store.intake(signal));
   });
   app.post('/v1/incidents/:id/approvals', async (req) => {
@@ -59,6 +61,17 @@ export function control(c: Config) {
   app.post('/v1/integrations/wazuh', async (req, res) => {
     authorize(req, c.tokens, 'wazuh');
     const a = incoming(req.body);
+    await verifyAnchor(a);
+    return res.status(202).send(store.intake(a, 'wazuh'));
+  });
+  app.post('/v1/logs', async (req) => {
+    authorize(req, c.tokens, 'otel');
+    const a = normalizeLog(req.body);
+    await verifyAnchor(a);
+    store.intake(a, 'otel');
+    return {};
+  });
+  async function verifyAnchor(a: ReturnType<typeof incoming>) {
     const { scope, ref } = a.data;
     const record = await call(c, 'gateway', 'executor', `/v1/records/${scope}/${ref}`).catch(
       () => null,
@@ -72,8 +85,7 @@ export function control(c: Config) {
       check.data.ref !== ref
     )
       throw new Problem(503, 'gateway_unavailable');
-    return res.status(202).send(store.intake(a, 'wazuh'));
-  });
+  }
   app.post('/v1/incidents/:id/rechecks', async (req) => {
     authorize(req, c.tokens, 'security');
     const p = z.object({ id }).parse(req.params);

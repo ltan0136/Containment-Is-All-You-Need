@@ -54,7 +54,7 @@ export function repository(c: Config) {
     if (!r) throw new Problem(404, 'unknown_incident');
     return { signal: JSON.parse(String(r.signal)), x: JSON.parse(String(r.snapshot)) };
   }
-  function intake(a: Alert, source: 'detector' | 'wazuh' = 'detector') {
+  function intake(a: Alert, source: 'detector' | 'wazuh' | 'otel' = 'detector') {
     const encoded = JSON.stringify(a);
     return transaction(db, () => {
       const prior = db

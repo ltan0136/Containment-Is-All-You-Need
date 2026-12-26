@@ -25,6 +25,7 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | 8412 | POST `/v1/adjustments` | accounting | Append a financial correction to an existing receipt |
 | 8412 | GET `/v1/adjustments/{ticket}` | receipt_reader | Read the original amount, correction and case binding |
 | 8410 | POST `/v1/integrations/wazuh` | wazuh | Validate the source and gateway reference before accepting the event |
+| 8410 | POST `/v1/logs` | otel | Validate a single OTLP/HTTP JSON record and return 200 after durable intake |
 | 8410 | POST `/v1/alerts` | detector | Return 202 after durable acceptance |
 | 8410 | GET `/v1/incidents` | observer, security or owner | Latest 100 incidents |
 | 8410 | GET `/v1/incidents/{id}` | observer, security or owner | Current snapshot, input and last 200 events |
@@ -57,7 +58,7 @@ One JSON object per request. The following examples show a core record, a sensit
 {"scope":"store-A17","ref":"sale-17","units":8640}
 ```
 
-The journal detector sends the following normalized envelope to `/v1/alerts`. IDs starting with `wz-` are reserved for the [separate Wazuh-format endpoint](ingress-and-recovery.md#submit-a-current-local-event). OTLP input is unsupported.
+The journal detector sends the following normalized envelope to `/v1/alerts`. The prefixes `wz-` and `ot-` are reserved for the [Wazuh and OpenTelemetry routes](telemetry.md).
 
 ```json
 {"id":"journal-14","rule":{"id":"120101","level":12},"data":{"scope":"store-A17","ref":"sale-17","action":"export_members"}}

@@ -1,0 +1,42 @@
+services:
+  manager:
+    image: wazuh/wazuh-manager:4.14.1@sha256:a6df0df2831ad80d3d390626b1fd1d14fc91429b7196fe9df189d96899209e33
+    networks: [sensors]
+    volumes:
+      - ./deploy/retail.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  agent:
+    image: wazuh/wazuh-agent:4.14.1@sha256:4f2839564836bc059fd74d03af6072728e70c77b3595d4ebf8a0200429357045
+    networks: [sensors]
+    environment:
+      WAZUH_MANAGER_SERVER: manager
+    volumes:
+      - ./deploy/agent.conf:/wazuh-config-mount/etc/ossec.conf:ro
+      - ./.guard/compose/outlet.ndjson:/tmp/outlet.ndjson:ro
+
+  collector:
+    image: otel/opentelemetry-collector:0.140.0@sha256:6852803128c97a37fd2bafb989a04a10e3af920737d8eee998eefdfcebc698be
+    command: ["--config=/etc/otelcol/config.yaml"]
+    networks: [lab]
+    env_file: ./.guard/compose/collector.env
+    volumes:
+      - ./deploy/collector.yaml:/etc/otelcol/config.yaml:ro
+
+  bridge:
+    image: containment-lab:local
+    profiles: [test]
+    entrypoint: ["node", "tools/forward-wazuh.ts"]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    read_only: true
+    cap_drop: [ALL]
+    networks: [lab]
+    volumes:
+      - ./.guard/compose/bridge/config.json:/run/guard/config.json:ro
+
+networks:
+  sensors:
+    internal: true

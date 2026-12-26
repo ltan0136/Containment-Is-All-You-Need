@@ -5,6 +5,8 @@ import { call } from '../src/http.ts';
 import { fingerprint } from '../src/identity.ts';
 import { approveBoth, client } from './client.ts';
 
+import { logSample } from './log-fixture.ts';
+
 const c: Config = JSON.parse(readFileSync('/operator/config.json', 'utf8'));
 const { front, outbound } = JSON.parse(readFileSync('/operator/shop.json', 'utf8'));
 const order = client(c, 'store-A17', 'A17-sale', 1900);
@@ -23,6 +25,33 @@ async function post(kind: 'sales' | 'exports', key: string) {
   return { status: r.status, data: await r.json() };
 }
 switch (process.argv[2]) {
+  case 'otlp': {
+    const a = client(c, 'store-A17', 'telemetry', 1700);
+    assert.equal((await a.core()).status, 200);
+    const r = await fetch('http://collector:4318/v1/logs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(logSample('telemetry', 'exercise')),
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+    });
+    assert.equal(r.status, 200);
+    await a.find((i) => i.state === 'waiting', 30000);
+    assert.equal((await a.sensitive()).status, 423);
+    break;
+  }
+  case 'correlated': {
+    const a = client(c, 'store-A17', 'telemetry', 1700);
+    const x = await a.find((i) => i.signalCount === 2);
+    const r = await call(c, 'control', 'observer', `/v1/incidents/${x.id}`);
+    assert.deepEqual(
+      (r.data as { signals: { source: string }[] }).signals.map((s) => s.source).sort(),
+      ['otel', 'wazuh'],
+    );
+    assert.equal((await a.sensitive()).status, 423);
+    assert.equal((await a.core('sale2', 'second')).status, 200);
+    break;
+  }
   case 'prepare': {
     const r = await call(c, 'gateway', 'registrar', '/v1/clients', {
       principal: 'outlet-a17',

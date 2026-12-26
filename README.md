@@ -2,15 +2,17 @@
 
 **v1.2.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
 
-A store is exporting member records in bulk. Headquarters loses contact. Can the store keep taking payments, limit ongoing exports and verify who may restore access?
+**A bank desk can keep issuing statements while disputed external deliveries stay on hold. A store can keep taking payments while bulk exports stop.** What happens if the controller goes offline before the incident is resolved?
 
-The business gateway checks each write against local limits and any active holds. It keeps doing so while detection and central control are offline. Recovery requires independent evidence, two signed findings, a rollback-only trial and readback. An optional local model may request a short reduction in sensitive capacity. It has no authority to stop core operations or restore access.
+![An open business lane and a separately gated report delivery at a local gateway](docs/tour/continuity.jpg)
 
-This version covers three research stages with synthetic business data, real HTTP requests, process failures and durable SQLite records. Use an isolated development environment. Keep real customers, payment systems and production networks out of the lab.
+[Explore four scenarios](docs/tour/README.md) · [See the architecture](docs/architecture.md) · [Inspect a recovery drill](docs/restore.md)
 
-![Eight scopes, three with incident holds and one under direct manual control](docs/inventory.png)
+The gateway checks every new effect against local limits, identity and active restrictions. An optional model can request a temporary reduction in capacity. Recovery requires independent records, two signatures, a rollback-only trial and readback. These are synthetic businesses with real HTTP requests, process failures and SQLite transactions. Keep customer data and production systems outside the lab.
 
-*The read-only console separates per-scope objectives from current restrictions and committed volume. The ledger indicator reports liveness only.*
+### Explore without running services
+
+Open [the guide](docs/tour/index.html) from a local checkout. Select banking, social, retail or payments. Compare fixed-rule estimates against committed activity, then see how unused reservations affect other customers. Run `npm run tour` to build one portable file at `reports/containment-tour.html`. It needs no credentials or live services.
 
 ## Run the incident
 
@@ -55,21 +57,17 @@ The fixed rule is calculated on identical demand. The gateway results are checke
 - [Linux Compose](docs/compose.md) isolates service state, the retail outlet and two reviewer keys. A separate [telemetry exercise](docs/telemetry.md) runs a Wazuh agent, manager and OpenTelemetry Collector on internal networks. CI runs both and rebuilds the reviewed Rego policy with pinned OPA.
 - On 384 held-out synthetic episodes, the single and paired models yielded 17 and 12 eligible interventions on risky episodes respectively. Each also yielded 7 eligible interventions on legitimate demand. Automatic proposals remain **off by default**. If enabled, only one selected scope can receive a 15-second reduction at most once per minute.
 
+## Where decisions happen
+
+![A local gateway admits writes, the detector and controller process signals, and two reviewers and a separate ledger provide evidence for recovery](docs/tour/architecture.svg)
+
+The detector reads committed work. A third sensitive job can trigger containment but earlier effects remain. Without central control the gateway maintains existing limits. A separate [operator channel](docs/takeover.md) can still take over. [Follow the complete recovery sequence](docs/architecture.md#recovery).
+
 ## Follow an incident
 
-```mermaid
-flowchart TD
-  O[Scoped client or outlet] -->|Operations| G[Gateway and local limits]
-  G -->|Committed journal| D[Detector]
-  D -->|Durable signal| C[Controller and OPA]
-  S[Wazuh and OpenTelemetry] -->|Validated signals| C
-  C -->|Scoped hold and readback| G
-  P[Optional agent] -->|Limited proposal| G
-  L[Enrolled ledger] -->|Signed match| C
-  R[Security and business reviewers] -->|Independent votes| C
-  H[Direct operator channel] -->|Manual control| G
-  C -->|Evidence and usage| V[Read-only console]
-```
+![The real console shows three holds, one manual takeover and a two-copy reservation with zero committed copies](docs/tour/console.png)
+
+*Read-only console with synthetic records. Service objectives, active restrictions and committed volumes are separate. Ledger liveness alone cannot establish a match.*
 
 Start `npm start` in one terminal. In another terminal in the same directory run the following commands.
 

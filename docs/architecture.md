@@ -2,11 +2,15 @@
 
 [Home](../README.md) · [HTTP contracts](api.md) · [Evidence](verification.md)
 
+![Admission, local enforcement and the independent recovery path](tour/architecture.svg)
+
+[中文结构图](tour/architecture.zh-CN.svg) · [Interactive worked examples](tour/README.md)
+
 ## Where decisions live
 
 | Process | Durable records | What still works if it stops |
 | --- | --- | --- |
-| Gateway | Operations, idempotency keys, client grants, holds, takeover generations, temporary limits and trial receipts | State survives restart. An optional outlet can take provisional requests. Only the gateway can confirm them. |
+| Gateway | Operations, idempotency keys, client grants, holds, takeover generations, temporary limits, [reservations](reservations.md) and trial receipts | State survives restart. An optional outlet can take provisional requests. Only the gateway can confirm them. |
 | Detector | Journal cursor, rolling observations, outbound alert queue | Operations continue. On restart the detector reads from its checkpoint. |
 | Control | Signals, incident snapshots, review versions, decisions, timeline | Local holds and normal gateway operations continue. New decisions and recovery wait. |
 | Ledger | Original counterparty observations, signed receipt service and append-only financial corrections | Containment continues. Unavailable evidence prevents a new release decision. |

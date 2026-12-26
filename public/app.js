@@ -118,6 +118,10 @@ function assetRow(entry) {
   const { usage: u, temporary: t } = b;
   const jobs = t?.jobs ?? o.maxRollingJobs;
   const volume = t?.volume ?? o.maxRollingUnits;
+  if (b.reserved?.jobs)
+    status.append(
+      el('span', `预留 ${b.reserved.jobs} 笔 · ${b.reserved.volume} ${units[o.unit]}`, 'pill review'),
+    );
   if (b.safety.manual) status.append(el('span', '人工接管', 'pill conflict'));
   if (b.activeHolds) status.append(el('span', `事件限制 × ${b.activeHolds}`, 'pill'));
   if (t) status.append(el('span', `限流至 ${clock(t.expires)}`, 'pill review'));

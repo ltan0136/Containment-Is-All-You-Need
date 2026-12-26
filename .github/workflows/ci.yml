@@ -30,8 +30,16 @@ jobs:
           chmod 700 "$OPA"
           npm run policy:verify
       - run: npm run doctor
-      - name: Reconcile detached synthetic receipts without service credentials
-        run: npm run reconcile
+      - name: Reproduce offline reports with only the declared file reads
+        shell: bash
+        run: |
+          set -euo pipefail
+          read_only=(--permission --allow-fs-read="$PWD/package.json" --allow-fs-read="$PWD/src"
+            --allow-fs-read="$PWD/tools" --allow-fs-read="$PWD/node_modules")
+          npm run --silent reconcile > "$RUNNER_TEMP/outcomes.json"
+          npm run --silent business:compare > "$RUNNER_TEMP/business.json"
+          node "${read_only[@]}" --allow-fs-read="$PWD/examples/outcomes.json" tools/reconcile.ts | cmp - "$RUNNER_TEMP/outcomes.json"
+          node "${read_only[@]}" tools/business-compare.ts | cmp - "$RUNNER_TEMP/business.json"
       - run: npm run check
       - name: Classify historical samples without enforcing
         run: npm run replay

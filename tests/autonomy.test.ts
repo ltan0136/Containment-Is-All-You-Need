@@ -9,7 +9,7 @@ import type { Config } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
 import { cooldownMs, freshnessMs, leases, leaseUpgrade } from '../src/leases.ts';
 import { client } from '../tools/client.ts';
-import { fixture } from './stack.ts';
+import { deliverProposal, fixture } from './stack.ts';
 
 const name = 'store-A17';
 function post(c: Config, quantity: number, requestId: string = randomUUID()) {
@@ -38,7 +38,7 @@ test('only opt-in scopes accept independently verifiable temporary pressure limi
     observedAt: Date.now(),
     observation: await snapshot(),
   };
-  const propose = (p: unknown) => call(c, 'gateway', 'proposer', path, p);
+  const propose = (p: unknown) => deliverProposal(c, p);
   assert.equal((await propose(initial)).status, 403);
   assert.ok(!capabilities.control.includes('proposer'));
   assert.ok(!capabilities.detector.includes('proposer'));
@@ -97,7 +97,10 @@ test('a real planner can narrow an active window even when no controller or dete
   c.autonomy = name;
   const decide = singleAgent();
   await lab.start('gateway');
-  const channel: Transport = async (role, url, body) => call(c, 'gateway', role, url, body);
+  const channel: Transport = async (role, url, body) =>
+    role === 'proposer' && url === path
+      ? deliverProposal(c, body)
+      : call(c, 'gateway', role, url, body);
   assert.deepEqual(await step(name, channel, decide), { decision: 'idle', submitted: false });
   const a = client(c, name, 'sale', 10);
   await a.core();
@@ -133,6 +136,12 @@ test('limits expire at the exact boundary, replays never renew and the gateway i
       observedAt: now,
       observation: sample(),
     };
+    assert.throws(() => temporary.request({ ...p, observedAt: now + 1 }, now), /stale_proposal/);
+    assert.throws(
+      () => temporary.request({ ...p, observedAt: now - freshnessMs - 1 }, now),
+      /stale_proposal/,
+    );
+    assert.equal(temporary.active(name, now), null);
     temporary.request(p, now);
     assert.equal(temporary.active(name, now + 14999)?.volume, 150);
     assert.equal(temporary.active(name, now + 15000), null);
@@ -147,8 +156,10 @@ test('limits expire at the exact boundary, replays never renew and the gateway i
       /cooldown/,
     );
     assert.equal(
-      temporary.request({ ...p, id: randomUUID(), observedAt: now + cooldownMs }, now + cooldownMs)
-        .replayed,
+      temporary.request(
+        { ...p, id: randomUUID(), observedAt: now + cooldownMs - freshnessMs },
+        now + cooldownMs,
+      ).replayed,
       false,
     );
   } finally {

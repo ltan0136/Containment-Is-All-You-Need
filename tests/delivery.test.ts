@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import type { Config } from '../src/contracts.ts';
-import type { DeliveryScope, Selection } from '../src/delivery-proof.ts';
+import { type DeliveryScope, type Selection, sourceMs } from '../src/delivery-proof.ts';
 import { call } from '../src/http.ts';
+import { gateway } from '../src/services/gateway.ts';
 import { client } from '../tools/client.ts';
 import { inspectState } from '../tools/doctor.ts';
 import { channel } from '../tools/lab-authority.ts';
@@ -57,7 +58,11 @@ test('bank delivery requires a current owner source, exact two-party approval an
   assert.equal((await s.actor.send('/v1/delivery/sources', input)).status, 403);
   assert.equal((await s.register({ ...input, source: { ...input.source, revision: 2 } })).status, 403);
   assert.equal((await s.register(s.directive(ref, roster, 3))).status, 409);
-  assert.equal((await s.register(s.directive(ref, roster, 2, Date.now() - 1))).status, 409);
+  // These processes can differ by a few milliseconds. Exercise the exact
+  // expiry boundary on one controlled clock below.
+  const expired = await s.register(s.directive(ref, roster, 2, 1));
+  assert.equal(expired.status, 409);
+  assert.deepEqual(expired.data, { error: 'invalid_source_lifetime' });
   const request = s.request(ref, selected);
   const approved = await s.approve(request);
   assert.equal((await call(c, 'gateway', 'client', '/v1/delivery/commit', approved)).status, 403);
@@ -128,6 +133,38 @@ test('bank delivery requires a current owner source, exact two-party approval an
     db.close();
   }
 });
+test('source registration rejects the exact expiry instant and honors the lifetime ceiling', async (t) => {
+  const { c, lab, dispose } = fixture();
+  t.after(dispose);
+  c.delivery = [bank];
+  await lab.start('gateway');
+  const clerk = await distribution(c, bank, 'expiry-clerk');
+  const ref = 'source-boundary';
+  assert.equal((await client(c, bank, ref, 3).core()).status, 200);
+  await lab.stop('gateway');
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const app = gateway(c);
+  const submit = (expires: number, revision = 1) =>
+    app.inject({
+      method: 'POST',
+      url: '/v1/delivery/sources',
+      headers: { host: '127.0.0.1:8411', authorization: `Bearer ${c.tokens.registrar}` },
+      payload: clerk.directive(ref, roster, revision, expires),
+    });
+  try {
+    for (const expires of [now - 1, now, now + sourceMs + 1]) {
+      const r = await submit(expires);
+      assert.equal(r.statusCode, 409);
+      assert.deepEqual(r.json(), { error: 'invalid_source_lifetime' });
+    }
+    assert.equal((await submit(now + 1)).statusCode, 200);
+    assert.equal((await submit(now + sourceMs, 2)).statusCode, 200);
+  } finally {
+    await app.close();
+  }
+});
+
 test('withdrawal affects queued campaigns across references, without changing core service or another account', async (t) => {
   const { c, lab, dispose } = fixture();
   t.after(dispose);

@@ -8,6 +8,8 @@ Prefer the repository's private vulnerability reporting channel if enabled. Othe
 
 ## Trust boundaries
 
+See the [threat model](docs/threat-model.md) for capabilities and acceptance criteria and the [measurement protocol](docs/evaluation.md) for the observed gaps in v0.3.0.
+
 - The gateway is the enforcement point. It owns both the business journal and local holds. It must be trusted to enforce and report them. A compromised gateway or stolen executor token can change outcomes.
 - The detector can read the journal and submit alerts. It cannot call the release interface with its issued capabilities. False alerts can still suspend permitted high-risk actions.
 - The Wazuh intake token authorizes a dedicated route. The controller checks the enrolled agent and business reference, then discards unrelated fields. The mapping assumes a trusted sender and one manager. It cannot prove that a source report is true.

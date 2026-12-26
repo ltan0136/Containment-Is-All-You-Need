@@ -20,6 +20,7 @@
     "operator": "node tools/operator.ts",
     "example": "node tools/operator.ts example",
     "continuity": "node tools/continuity.ts",
+    "evaluate": "node tools/evaluate.ts",
     "replay": "node tools/replay.ts",
     "case-study": "node tools/case-study.ts"
   },

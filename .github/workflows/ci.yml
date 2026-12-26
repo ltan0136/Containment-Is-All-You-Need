@@ -36,5 +36,7 @@ jobs:
         run: npm run case-study
       - run: npm run demo
       - run: npm run continuity
+      - name: Compare containment, continuity, recovery and review load
+        run: npm run evaluate
       - run: npm audit --omit=dev --audit-level=high
       - run: git diff --exit-code

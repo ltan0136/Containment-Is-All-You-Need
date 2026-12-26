@@ -16,6 +16,8 @@ The four processes communicate over HTTP on loopback and use four separate SQLit
 
 ## Run the failure experiment
 
+Read the [threat model and three-stage roadmap](docs/threat-model.md). Run `npm run evaluate` after installation for [matched workloads and exposure measurements](docs/evaluation.md), including an outage that begins before detection.
+
 Use **Node.js 24.24.0** and npm. From a clean checkout, run the following commands.
 
 ```sh

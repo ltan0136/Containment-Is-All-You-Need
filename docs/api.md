@@ -43,6 +43,8 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | 8410 | POST `/v1/incidents/{id}/rechecks` | security | Start a new evidence check with prior approvals cleared |
 | 8410 | GET `/metrics` | observer | Incident gauges and history counters |
 
+Inventory entries contain static `objective` values and a separate observed `budget`. The top-level `restrictions` object counts scopes with active holds, manual takeover and temporary limits. It is null if a single scope is unavailable. The inventory omits session and proposal IDs. See [interpretation and polling](operations.md).
+
 ## Input shapes
 
 The [registry and validators](../src/contracts.ts) are authoritative. Scope names are case-sensitive. Request and reference keys use ASCII letters, digits, underscores or hyphens, start with a letter or digit, and contain at most 80 characters. An incident ID is a UUID.

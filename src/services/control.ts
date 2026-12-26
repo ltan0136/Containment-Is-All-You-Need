@@ -27,12 +27,17 @@ export function control(c: Config) {
     cancel();
     store.close();
   });
+  const { version } = z
+    .object({ version: z.string().regex(/^\d+\.\d+\.\d+$/) })
+    .parse(JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')));
   for (const [path, file, type] of [
     ['/', 'index.html', 'text/html'],
     ['/app.js', 'app.js', 'text/javascript'],
     ['/app.css', 'app.css', 'text/css'],
+    ['/mark.svg', 'mark.svg', 'image/svg+xml'],
   ]) {
-    const content = readFileSync(new URL(`../../public/${file}`, import.meta.url));
+    const source = readFileSync(new URL(`../../public/${file}`, import.meta.url), 'utf8');
+    const content = path === '/' ? source.replace('{{version}}', version) : source;
     app.get(path, async (_req, res) => res.type(type).send(content));
   }
   app.get('/metrics', async (req, res) => {

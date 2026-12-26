@@ -65,16 +65,19 @@ test('dependency inventory distinguishes a stopped witness from a gateway outage
     (await call(c, 'control', 'observer', '/v1/assets')).data as {
       entries: { gatewayReadable: boolean; objective: unknown }[];
       witnessLive: boolean;
+      restrictions: unknown;
     };
   assert.equal((await assets()).witnessLive, true);
   await lab.stop('ledger');
   const state = await assets();
   assert.equal(state.witnessLive, false);
+  assert.deepEqual(state.restrictions, { held: 0, manual: 0, temporary: 0 });
   assert.equal(state.entries.length, 8);
   assert.ok(state.entries.every((row) => row.gatewayReadable));
   assert.equal((await client(c, 'store-A17', 'alive', 1).core()).status, 200);
   await lab.stop('gateway');
   const offline = await assets();
   assert.ok(offline.entries.every((row) => !row.gatewayReadable));
+  assert.equal(offline.restrictions, null);
   assert.deepEqual(offline.entries[0].objective, objective('store-A17'));
 });

@@ -4,7 +4,7 @@ Use Node.js 24.24.0 for the reproducible development environment. Install from t
 
 1. Reproduce the issue against a temporary stack with `npm run demo` or a targeted test using `node --test tests/recovery.test.ts`.
 2. Make a small change with a regression test. Keep fault injection in the test harness. Do not add a “simulate success” switch to any service.
-3. Run `npm run format`, `npm run check` and `npm run continuity`. TypeScript, Biome and integration tests check different properties.
+3. Run `npm run format`, `npm run check` and `npm run continuity`. Include `npm run resilience` for changes to admission, availability or recovery. Run the relevant [matched experiments](docs/verification.md) when changing models or peer behavior. TypeScript, Biome and integration tests check different properties.
 4. For a policy change, use OPA 1.23.3 and GNU tar on Linux. Format with `opa fmt -w policy`, then run `npm run policy:build` and `npm run policy:verify`. Commit the Rego source, tests, manifest and matching Wasm together.
 5. Review `git diff --check` and `git status --short`. Do not publish generated credentials, database files or traces.
 

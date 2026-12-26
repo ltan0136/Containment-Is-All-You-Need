@@ -1,38 +1,93 @@
-import { limits } from './admission.ts';
-import type { Config } from './contracts.ts';
-import { scope, scopes } from './contracts.ts';
+import { isDeepStrictEqual } from 'node:util';
+import { z } from 'zod';
+import { jobLimits, limits } from './admission.ts';
+import { type Config, type Scope, scope, scopes } from './contracts.ts';
 import { call, origin } from './http.ts';
+import { ceilings } from './leases.ts';
 import { objective } from './objectives.ts';
+
+const count = z.number().int().nonnegative();
+const snapshot = z.object({
+  scope,
+  action: z.string(),
+  limits: z.object({ unit: z.string(), single: count, window: count, total: count }),
+  jobLimits: z.object({ windowMs: count, window: count, total: count }),
+  usage: z.object({ jobs: count, volume: count, recentJobs: count, recentVolume: count }),
+  activeHolds: count,
+  safety: z.object({ generation: count, manual: z.boolean() }),
+  temporary: z.object({ issued: count, expires: count, jobs: count, volume: count }).nullable(),
+});
+
+// Copy only the fields needed by the observer. An HTTP 200 alone is insufficient.
+export function budgetSnapshot(name: Scope, input: unknown) {
+  const r = snapshot.safeParse(input);
+  if (!r.success) return null;
+  const b = r.data;
+  const { usage: u, temporary: t } = b;
+  const cap = ceilings(name);
+  if (
+    b.scope !== name ||
+    b.action !== scopes[name].risk ||
+    !isDeepStrictEqual(b.limits, limits[scopes[name].risk]) ||
+    !isDeepStrictEqual(b.jobLimits, jobLimits) ||
+    u.recentJobs > u.jobs ||
+    u.recentVolume > u.volume ||
+    (t &&
+      (t.jobs !== cap.jobs || t.volume !== cap.volume || t.expires - t.issued !== jobLimits.windowMs))
+  )
+    return null;
+  return b;
+}
+// A missing scope may be the only one under manual control. Never report a partial zero.
+export function restrictionCounts(entries: { budget: ReturnType<typeof budgetSnapshot> }[]) {
+  const budgets = entries.map((x) => x.budget).filter((x) => x !== null);
+  if (!budgets.length || budgets.length !== entries.length) return null;
+  return {
+    held: budgets.filter((x) => x.activeHolds > 0).length,
+    manual: budgets.filter((x) => x.safety.manual).length,
+    temporary: budgets.filter((x) => x.temporary).length,
+  };
+}
+async function witnessLive(c: Config) {
+  try {
+    const r = await fetch(`${origin(c, 'ledger')}/healthz`, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(c.timeout),
+    });
+    return r.status === 200 && (await r.json()).ok === true;
+  } catch {
+    return false;
+  }
+}
 
 // Dependency health is observational. A green light never grants authorization.
 export async function assets(c: Config) {
-  const witness = await fetch(`${origin(c, 'ledger')}/healthz`, {
-    redirect: 'error',
-    signal: AbortSignal.timeout(c.timeout),
-  })
-    .then((r) => r.status === 200)
-    .catch(() => false);
-  const entries = await Promise.all(
-    scope.options.map(async (name) => {
-      const { core, risk } = scopes[name];
-      const report = await call(c, 'gateway', 'executor', `/v1/budgets/${name}`).catch(() => null);
-      return {
-        scope: name,
-        core,
-        risk,
-        unit: limits[risk].unit,
-        objective: objective(name),
-        gatewayReadable: report?.status === 200,
-        budget: report?.status === 200 ? report.data : null,
-      };
-    }),
-  );
+  const [witness, entries] = await Promise.all([
+    witnessLive(c),
+    Promise.all(
+      scope.options.map(async (name) => {
+        const { core, risk } = scopes[name];
+        const report = await call(c, 'gateway', 'executor', `/v1/budgets/${name}`).catch(() => null);
+        const budget = report?.status === 200 ? budgetSnapshot(name, report.data) : null;
+        return {
+          scope: name,
+          core,
+          risk,
+          unit: limits[risk].unit,
+          objective: objective(name),
+          gatewayReadable: budget !== null,
+          budget,
+        };
+      }),
+    ),
+  ]);
   return {
     observedAt: Date.now(),
     witnessLive: witness,
+    restrictions: restrictionCounts(entries),
     requires: {
       core: ['gateway'],
-      sensitive: ['gateway', 'local_budget', 'no_active_hold'],
+      sensitive: ['gateway', 'local_budget', 'no_active_hold', 'managed_mode'],
       centralDetection: ['gateway', 'detector', 'control'],
       recovery: ['gateway', 'ledger', 'control', 'security', 'owner'],
     },

@@ -375,3 +375,160 @@ footer {
     flex-shrink: 0;
   }
 }
+#coverage {
+  margin-top: 16px;
+}
+#coverage summary {
+  padding: 16px 20px;
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 680;
+}
+#coverage summary:focus-visible {
+  outline: 3px solid #44c4ab;
+  outline-offset: 2px;
+}
+#scope-stats {
+  font-weight: 500;
+  float: right;
+  line-height: 24px;
+}
+#scope-stats.warning,
+.exhausted b,
+.exhausted small {
+  color: #963d15;
+}
+.inventory {
+  padding: 0 20px 16px;
+}
+.inventory table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.inventory caption,
+.inventory p {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+.inventory caption {
+  padding-bottom: 14px;
+}
+.inventory p {
+  margin: 12px 0 0;
+}
+.inventory th,
+.inventory td {
+  padding: 11px 8px;
+  border-top: 1px solid var(--line);
+}
+.inventory thead th {
+  background: #f1f6f9;
+  color: #385367;
+  font-size: 13px;
+  font-weight: 600;
+}
+.inventory small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.inventory code {
+  font-size: 13px;
+}
+.inventory td b {
+  font-weight: 600;
+}
+.inventory .pill {
+  width: fit-content;
+  display: block;
+  margin: 2px 0;
+}
+.inventory .normal-budget {
+  color: var(--teal);
+}
+@media (max-width: 970px) {
+  #scope-stats {
+    float: none;
+    display: block;
+    line-height: 1.7;
+    margin-top: 4px;
+  }
+  .inventory {
+    padding: 0 16px 15px;
+  }
+  .inventory table,
+  .inventory tbody,
+  .inventory tr,
+  .inventory th,
+  .inventory td,
+  .inventory caption {
+    display: block;
+  }
+  .inventory thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .inventory tbody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .inventory tr {
+    border-top: 1px solid var(--line);
+  }
+  .inventory tbody th,
+  .inventory td {
+    padding: 5px 0;
+    border: none;
+    text-align: right;
+  }
+  .inventory tbody th {
+    padding: 9px;
+    background: #f1f6f9;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .inventory tbody td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 400;
+    float: left;
+  }
+  .inventory .pill {
+    margin-left: auto;
+  }
+}
+@media (max-width: 680px) {
+  .inventory tbody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #coverage summary {
+    padding: 13px 16px;
+  }
+  .inventory td {
+    font-size: 12px;
+  }
+}
+#last span {
+  display: inline-block;
+  white-space: nowrap;
+  margin-left: 10px;
+}
+@media (max-width: 560px) {
+  .brand span {
+    text-wrap: balance;
+  }
+  #last span {
+    display: block;
+    margin: 0;
+  }
+}

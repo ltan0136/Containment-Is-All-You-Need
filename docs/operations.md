@@ -16,6 +16,10 @@ The first command writes a new random credential to a private file under the sta
 
 The asset inventory lists all registered scopes, protected core paths, sensitive actions and exposure units. It samples gateway budgets and active hold counts and probes witness liveness. A failed gateway read reports unknown usage. A missing witness blocks new evidence checks while core traffic can continue. Stale observations cannot authorize a write. The detector has no HTTP port and is listed only as a dependency. For an unavailable controller use the direct gateway budget command.
 
+The Chinese console groups the eight scopes under **营业目标与当前限制**. Incident refresh runs every two seconds. Inventory sampling runs on connection, expansion and approximately every ten seconds. The core figures are [acceptance targets](resilience.md). The usage figures show committed sensitive jobs and units against the applicable window and cumulative ceilings. The temporary ceiling is shown while active. One scope may have both a manual takeover and an active hold.
+
+A partial inventory reports `restrictions: null`. Each missing or inconsistent budget is `null` with `gatewayReadable: false`. Never infer zero usage or a retired hold from a missing read. Loss of the controller marks existing incident information stale and clears current scope measurements. Sign-out clears the page without requiring a live server. Use the [direct channel](takeover.md) for independent control during an outage.
+
 ## Audit
 
 Stop the local processes, then run `npm run audit:local`. This opens each HTTP service database read-only, runs a SQLite quick check and groups access events by actor, method, route template and status. It emits neither secrets nor payloads. Inspect the incident history for decisions and normalized evidence. Check the business journal for effects. Do not infer a commit solely from an access log.

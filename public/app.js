@@ -68,16 +68,117 @@ async function get(path) {
   const r = await fetch(path, {
     headers: { authorization: `Bearer ${token}` },
     cache: 'no-store',
+    redirect: 'error',
     signal: AbortSignal.timeout(3500),
   });
   if (!r.ok) throw new Error(String(r.status));
   return r.json();
 }
+const coreNames = { checkout: '收银', collect: '收款', publish: '发布', statement: '生成报表' };
+const units = { member_rows: '行', cents: '分', recipients: '人次', external_copies: '份' };
+const blankDetail = $('details').cloneNode(true);
+let previousList = '',
+  previousDetail = '';
+let inventoryBusy = false;
+let inventoryVersion = 0;
+let nextInventory = 0;
+function capacity(parent, label, used, limit, jobs, maxJobs, unit) {
+  const cell = el('td');
+  cell.setAttribute('data-label', label);
+  const amount = el('b', `${used.toLocaleString('zh-CN')} / ${limit.toLocaleString('zh-CN')} ${unit}`);
+  const count = el('small', `${jobs} / ${maxJobs} 笔`);
+  if (used >= limit || jobs >= maxJobs) cell.className = 'exhausted';
+  cell.append(amount, count);
+  parent.append(cell);
+}
+function assetRow(entry) {
+  const { scope, core, risk, objective: o, budget: b } = entry;
+  const row = el('tr');
+  const name = el('th');
+  name.scope = 'row';
+  name.append(el('code', scope), el('small', actions[risk]));
+  const goal = el('td');
+  goal.setAttribute('data-label', '核心业务目标');
+  goal.append(
+    el('b', `${coreNames[core]} ≥ ${o.minCore} 笔，全数完成`),
+    el('small', `暂存 ≥ ${o.minDeferred} 笔，恢复后 ${o.maxSettlementMs / 1000} 秒内核对`),
+  );
+  const status = el('td');
+  status.setAttribute('data-label', '当前限制');
+  row.append(name, goal, status);
+  if (!entry.gatewayReadable || !b) {
+    status.append(el('span', '网关读数未知', 'pill conflict'));
+    for (const label of ['滚动用量', '累计用量']) {
+      const cell = el('td', '无读数', 'muted');
+      cell.setAttribute('data-label', label);
+      row.append(cell);
+    }
+    return row;
+  }
+  const { usage: u, temporary: t } = b;
+  const jobs = t?.jobs ?? o.maxRollingJobs;
+  const volume = t?.volume ?? o.maxRollingUnits;
+  if (b.safety.manual) status.append(el('span', '人工接管', 'pill conflict'));
+  if (b.activeHolds) status.append(el('span', `事件限制 × ${b.activeHolds}`, 'pill'));
+  if (t) status.append(el('span', `限流至 ${clock(t.expires)}`, 'pill review'));
+  if (u.jobs >= o.maxCumulativeJobs || u.volume >= o.maxCumulativeUnits)
+    status.append(el('span', '累计达限', 'pill conflict'));
+  else if (u.recentJobs >= jobs || u.recentVolume >= volume)
+    status.append(el('span', '窗口达限', 'pill'));
+  if (!status.childElementCount) status.append(el('span', '常规限额', 'normal-budget'));
+  capacity(row, '滚动用量', u.recentVolume, volume, u.recentJobs, jobs, units[o.unit]);
+  capacity(row, '累计用量', u.volume, o.maxCumulativeUnits, u.jobs, o.maxCumulativeJobs, units[o.unit]);
+  return row;
+}
+function unknownInventory() {
+  inventoryVersion++;
+  nextInventory = 0;
+  $('scope-stats').textContent = '未能获取当前用量和限制';
+  $('scope-stats').classList.add('warning');
+  $('assets').replaceChildren();
+  $('sample').textContent = '网关与独立账本状态待核对';
+}
+async function inventory(force = false) {
+  if (inventoryBusy || !token || (!force && Date.now() < nextInventory)) return;
+  inventoryBusy = true;
+  const epoch = session;
+  const version = inventoryVersion;
+  try {
+    const { entries, observedAt, witnessLive, restrictions } = await get('/v1/assets');
+    if (epoch !== session || version !== inventoryVersion) return;
+    const readable = entries.filter((x) => x.gatewayReadable && x.budget);
+    $('assets').replaceChildren(...entries.map(assetRow));
+    const stats = [`网关可读 ${readable.length}/${entries.length}`];
+    if (restrictions && readable.length === entries.length) {
+      stats.push(`事件限制 ${restrictions.held}`, `人工接管 ${restrictions.manual}`);
+      if (restrictions.temporary) stats.push(`临时限流 ${restrictions.temporary}`);
+    } else stats.push('限制与接管总数未知');
+    stats.push(witnessLive ? '账本在线' : '账本未响应');
+    $('scope-stats').textContent = stats.join('　·　');
+    $('scope-stats').classList.toggle(
+      'warning',
+      !!restrictions?.manual || !restrictions || !witnessLive || readable.length !== entries.length,
+    );
+    $('sample').textContent =
+      `${clock(observedAt)} 采样　·　统计按业务范围计数。账本在线仅表示进程可访问。`;
+  } catch {
+    if (epoch === session) unknownInventory();
+  } finally {
+    if (epoch === session) {
+      inventoryBusy = false;
+      if (version === inventoryVersion) nextInventory = Date.now() + 10000;
+    }
+  }
+}
+$('coverage').ontoggle = () => {
+  if ($('coverage').open) void inventory(true);
+};
+
 function drawList(items) {
   const totals = $('totals');
   const counts = [
     ['已载入', items.length],
-    ['待双人复核', items.filter((x) => x.state === 'review').length],
+    ['待复核', items.filter((x) => x.state === 'review').length],
     ['转人工', items.filter((x) => x.state === 'conflict').length],
     ['已结案', items.filter((x) => x.state === 'closed').length],
   ];
@@ -191,16 +292,27 @@ async function refresh() {
     const id = selected;
     const data = id ? await get(`/v1/incidents/${id}`) : null;
     if (epoch !== session || id !== selected) return;
-    drawList(items);
-    if (data) drawDetail(data);
+    const listKey = JSON.stringify([selected, items]);
+    if (listKey !== previousList) {
+      drawList(items);
+      previousList = listKey;
+    }
+    void inventory();
+    const detailKey = JSON.stringify(data);
+    if (detailKey !== previousDetail) {
+      if (data) drawDetail(data);
+      else $('details').replaceWith(blankDetail.cloneNode(true));
+      previousDetail = detailKey;
+    }
     $('login').hidden = true;
     $('desk').hidden = false;
     $('signout').hidden = false;
     $('connection').textContent = '只读 · 已连接';
-    $('last').textContent = `${clock(Date.now())} 更新　·　每 2 秒刷新`;
+    $('last').replaceChildren(el('span', `${clock(Date.now())} 更新`), el('span', '事件每 2 秒刷新'));
   } catch (error) {
     if (epoch !== session) return;
     $('connection').textContent = '连接中断';
+    unknownInventory();
     $('last').textContent = '刷新失败，当前为上次快照';
     if (!$('login').hidden) {
       $('message').textContent =
@@ -208,18 +320,34 @@ async function refresh() {
       token = '';
     }
   } finally {
-    busy = false;
+    if (epoch === session) busy = false;
   }
 }
 $('connect').onsubmit = (event) => {
   event.preventDefault();
+  if (busy) return;
   token = $('token').value.trim();
+  if (!token) {
+    $('message').textContent = '请输入观察员令牌';
+    return;
+  }
   $('token').value = '';
   void refresh();
 };
 $('signout').onclick = () => {
   session++;
   token = '';
-  location.reload();
+  selected = previousDetail = previousList = '';
+  busy = inventoryBusy = false;
+  $('desk').hidden = true;
+  $('signout').hidden = true;
+  $('coverage').open = false;
+  unknownInventory();
+  $('details').replaceWith(blankDetail.cloneNode(true));
+  for (const key of ['message', 'items', 'totals', 'last']) $(key).replaceChildren();
+  $('connection').textContent = '未连接';
+  $('token').value = '';
+  $('login').hidden = false;
+  $('token').focus();
 };
 setInterval(refresh, 2000);

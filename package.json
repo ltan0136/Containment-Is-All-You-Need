@@ -1,6 +1,6 @@
 {
   "name": "containment-is-all-you-need",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Limit the blast radius of cyber incidents, keep essential services online, and verify recovery against independent evidence.",
   "private": true,
   "type": "module",
@@ -8,6 +8,7 @@
     "node": ">=24.14.0 <25"
   },
   "scripts": {
+    "advise": "node tools/advise.ts",
     "provision": "node tools/provision.ts",
     "start": "node src/start.ts",
     "demo": "node tools/demo.ts",
@@ -29,6 +30,8 @@
   "dependencies": {
     "@open-policy-agent/opa-wasm": "1.10.0",
     "fastify": "5.12.10",
+    "ml-random-forest": "2.1.0",
+    "random-js": "2.1.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

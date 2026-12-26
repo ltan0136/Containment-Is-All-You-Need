@@ -97,6 +97,7 @@ export const journal = z
 export const roles = [
   'wazuh',
   'otel',
+  'analyst',
   'journal',
   'receipt_reader',
   'client',

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { admission, admissionUpgrade, exposureOf } from '../admission.ts';
+import { observations } from '../analysis/features.ts';
 import { auditAccess, auditUpgrade } from '../audit.ts';
 import {
   type Config,
@@ -38,8 +39,10 @@ export function gateway(c: Config) {
     admissionUpgrade,
     'CREATE TABLE authorized_trials(id TEXT PRIMARY KEY REFERENCES holds(id),proof TEXT NOT NULL) STRICT;',
     auditUpgrade + identityUpgrade,
+    'CREATE INDEX observation_window ON operations(scope,action,at);',
   ]);
   const budget = admission(db);
+  const sample = observations(db);
   const app = server(c.network ? 'gateway' : undefined);
   auditAccess(app, db);
   const authorizeClient = identities(app, db, c);
@@ -120,6 +123,10 @@ export function gateway(c: Config) {
     const result = lookup.get(p.scope, p.ref);
     if (!result) throw new Problem(404, 'missing_order');
     return result;
+  });
+  app.get('/v1/observations/:scope', async (req) => {
+    authorize(req, c.tokens, 'analyst');
+    return sample(z.object({ scope }).parse(req.params).scope, Date.now());
   });
   app.get('/v1/budgets/:scope', async (req) => {
     authorize(req, c.tokens, 'executor');

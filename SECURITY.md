@@ -22,6 +22,8 @@ See the [threat model](docs/threat-model.md) for capabilities and acceptance cri
 
 ## Failure boundaries
 
+The [statistical analyst](docs/analysis.md) reads numeric aggregates across registered scopes with a dedicated identity. Its credential cannot read raw journal rows or perform mutations. The service still trusts the local runtime and any installed dependencies. A typed boundary prevents free-text instructions from reaching this model but cannot guarantee truthful measurements or accurate classification.
+
 The bootstrap client can operate in any registered scope. Use [named, expiring credentials](docs/operations.md) for scoped callers. The registrar is trusted to issue and revoke clients, with no authority to release a hold. Access logs are local response records and can have crash gaps.
 
 Existing holds persist if the controller fails. New detections may wait in the detector outbox. There is a window before a new hold is applied. The demo deliberately executes three synthetic jobs before detection. The exercise does not prevent earlier disclosure or reverse a transfer.

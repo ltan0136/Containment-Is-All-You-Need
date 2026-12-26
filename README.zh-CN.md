@@ -1,6 +1,6 @@
 # Containment Is All You Need
 
-**v1.4.0 · 自主网络防御实验系统**　[English](README.md)　[威胁模型](docs/threat-model.md)　[验收方法](docs/verification.md)　[安全边界](SECURITY.md)
+**v1.5.0 · 自主网络防御实验系统**　[English](README.md)　[威胁模型](docs/threat-model.md)　[验收方法](docs/verification.md)　[安全边界](SECURITY.md)
 
 **银行暂停有争议的外发，仍能出具新报表。门店暂停会员资料导出，仍能继续收银。** 如果总部控制服务同时掉线，本地还能执行哪些决定？谁有权恢复？
 
@@ -73,6 +73,7 @@ npm run restore-drill
 - `npm run replay` 只分类 7 条合成 Wazuh 记录。`npm run demo` 发出实际请求，触发限制，停止控制进程并重启网关。检测规则在同一范围、同一业务编号的 15 秒窗口中看到第 3 笔敏感操作后触发，先前已提交的操作仍计入影响。
 - [Linux 容器演练](docs/compose.md)隔离服务目录与复核密钥。另一套[遥测演练](docs/telemetry.md)实际运行 Wazuh Agent、Manager 和 OpenTelemetry Collector。GitHub Actions 同时检查 Rego 策略与固定版本 OPA 重建的 Wasm。
 - 384 个留出样本中，网关按当前条件筛选后，单智能体与双智能体各有 7 次正常样本符合限流条件，识别的风险样本分别为 17 和 12。没有证据支持默认启用。即使主动开启，也仅能对指定范围的敏感操作每分钟收紧一次，每次 15 秒。
+- [维护任务与低强度风险复评](docs/calibration.md)使用 3,072 个额外合成样本。扩展训练后，符合本地条件的误限流提议从 92 次降至 0 次，风险命中也从 127 次降至 29 次。两种候选方案均未通过复评，在线模型保持不变。运行 `npm run calibration` 可复现。
 
 ## 谁能限制，谁能恢复
 

@@ -43,6 +43,8 @@ jobs:
         run: npm run benchmark
       - name: Compare single and cooperating agents on identical demand
         run: npm run compare
+      - name: Replay the frozen maintenance calibration study offline
+        run: npm run calibration
       - name: Exercise independent local gateways and corroborated pressure
         run: npm run federation
       - name: Verify per-scope continuity, bounded harm and trusted handback

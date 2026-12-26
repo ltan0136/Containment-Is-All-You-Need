@@ -1,6 +1,6 @@
 # Containment Is All You Need
 
-**v1.4.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
+**v1.5.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
 
 **A bank desk can keep issuing statements while disputed external deliveries stay on hold. A store can keep taking payments while bulk exports stop.** What happens if the controller goes offline before the incident is resolved?
 
@@ -73,6 +73,7 @@ Each balance includes two initial lots totaling 40 parcels, four queued receipts
 - `npm run replay` classifies seven synthetic Wazuh records offline. `npm run demo` triggers a real journal rule, stops the controller and restarts the gateway. Three sensitive effects on one reference in 15 seconds trigger the rule. Those jobs have already committed.
 - [Linux Compose](docs/compose.md) isolates service state, the retail outlet and two reviewer keys. A separate [telemetry exercise](docs/telemetry.md) runs a Wazuh agent, manager and OpenTelemetry Collector on internal networks. CI runs both and rebuilds the reviewed Rego policy with pinned OPA.
 - On 384 held-out synthetic episodes, the single and paired models yielded 17 and 12 eligible interventions on risky episodes respectively. Each also yielded 7 eligible interventions on legitimate demand. Automatic proposals remain **off by default**. If enabled, only one selected scope can receive a 15-second reduction at most once per minute.
+- [Maintenance and slow activity](docs/calibration.md) · `npm run calibration` replays 3,072 additional synthetic episodes. Adding those families to training reduced eligible false interventions from 92 to 0, but eligible risky interventions fell from 127 to 29. Neither candidate advances. The live planner is unchanged.
 
 ## Where decisions happen
 

@@ -17,10 +17,14 @@ npm run continuity
 npm run evaluate
 npm run benchmark
 npm run compare
+npm run calibration
 npm run federation
 npm run resilience
 npm run restore-drill
 npm run reserve:compare
+npm run delivery-drill
+npm run logistics-drill
+npm run tour
 ```
 
 The normal commands use the checked-in policy. With OPA 1.23.3 and GNU tar on Linux, also run `npm run policy:verify`. If `opa` is outside your PATH, set `OPA` to its absolute path. The verification command tests the Rego source and checks both the manifest and compiled bytes.
@@ -35,6 +39,7 @@ The normal commands use the checked-in policy. With OPA 1.23.3 and GNU tar on Li
 | Continuity experiment | Four lanes, 25 rounds each, four operations per round | Any wrong status, extra export or missing committed operation |
 | [Matched demand](evaluation.md) | Four traffic cohorts, signal fan-in and authority checks | Missing core work, unverified effects or retirement with a lone executor |
 | [Statistical decisions](analysis.md) | Held-out risk, forecast error, [single and cooperating agents](agent-comparison.md), opted-in gateway results | Invalid labels, unauthorized proposals, inconsistent replay or missing costs |
+| [Calibration study](calibration.md) | Choose thresholds on separate draws, compare paired decisions and check each native unit | Reused split seeds, drift in baseline counts, invalid paired accounting or a candidate being activated online |
 | [Site reporting](federation.md) | Distinct reporters, quiet and disconnected peers, independent local pressure | Action on remote claims alone or loss of core work |
 | [Sustained disruption](resilience.md) | Eight independent objectives across four domains, gateway loss, takeover and handback | Missing or late orders, exceeded bounds, unexpected durable effects or stale authorization |
 | [Warehouse custody](logistics.md) · `npm run logistics-drill` | Named inbound operations, concurrent dispatches, stage-bound scans and stock conservation | Overselling, duplicate debits, skipped pickups, unresolved handoff treated as good stock |
@@ -51,7 +56,7 @@ The same fixture can withhold a refund response completely or send its headers a
 
 The [Verify workflow](../.github/workflows/ci.yml) runs separate integration, Compose and telemetry jobs on Ubuntu. The integration job runs the command sequence above, rebuilds the policy, audits runtime packages and checks that tracked files remain unchanged. Use the log for the exact revision to report test counts. The Compose and telemetry jobs use disposable isolated checkouts. Their commands are in the linked guides.
 
-For machine-readable results use `npm run --silent evaluate`, `benchmark`, `compare`, `federation`, `resilience`, `restore-drill` or `reserve:compare` with the same npm options. Keep the Git revision, platform, Node version and complete report. The held-out comparison is descriptive. A passing pipeline does not assert that an agent outperforms the baseline.
+For machine-readable results use `npm run --silent evaluate`, `benchmark`, `compare`, `calibration`, `federation`, `resilience`, `restore-drill`, `reserve:compare`, `delivery-drill` or `logistics-drill` with the same npm options. Keep the Git revision, platform, Node version and complete report. The held-out comparison is descriptive. A passing pipeline does not assert that an agent outperforms the baseline.
 
 ## Controller outage after enforcement
 

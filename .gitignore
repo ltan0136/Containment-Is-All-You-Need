@@ -10,3 +10,5 @@ coverage/
 reports/
 .vscode/
 .idea/
+local-data/
+*.token

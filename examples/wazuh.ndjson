@@ -1,0 +1,7 @@
+{"timestamp":"2026-01-12T10:15:00.120+0000","id":"1768212900.001","agent":{"id":"001"},"rule":{"id":"120101","level":12},"data":{"boundary":{"ref":"Order17"}}}
+{"timestamp":"2026-01-12T10:15:00.120+0000","id":"1768212900.001","agent":{"id":"001"},"rule":{"id":"120101","level":12},"data":{"boundary":{"ref":"Order17"}}}
+{"timestamp":"2026-01-12T10:15:00.120+0000","id":"1768212900.002","agent":{"id":"002"},"rule":{"id":"120102","level":14},"data":{"boundary":{"ref":"Pay21"}}}
+{"timestamp":"2026-01-12T10:15:00.120+0000","id":"1768212900.003","agent":{"id":"003"},"rule":{"id":"120103","level":8},"data":{"boundary":{"ref":"Social8"}}}
+{"timestamp":"2026-01-12T10:15:00.120+0000","id":"1768212900.004","agent":{"id":"004"},"rule":{"id":"120104","level":15},"data":{"boundary":{"ref":"Stmt6"}}}
+{"timestamp":"2026-01-12T10:15:00.120+0000","id":"1768212900.099","agent":{"id":"099"},"rule":{"id":"120102","level":16},"data":{"boundary":{"ref":"Other"}}}
+{"timestamp":"2026-01-12T10:15:00.120+0000","id":"1768212900.001","agent":{"id":"001"},"rule":{"id":"120101","level":12},"data":{"boundary":{"ref":"Other"}}}

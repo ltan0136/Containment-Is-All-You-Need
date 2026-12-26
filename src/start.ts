@@ -13,7 +13,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 }
 try {
   await lab.startAll();
-  console.log(`Boundary Guard | ${origin(config, 'control')}
+  console.log(`Containment Is All You Need | ${origin(config, 'control')}
 Open a second terminal and run npm run example
 Use npm run operator -- viewer for the local read-only token
 The state directory is .guard/ — keep it private. Ctrl+C to stop.`);

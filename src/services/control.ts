@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
-import { alert, type Config, id } from '../contracts.ts';
+import { alert, type Config, id, receipt, ticket } from '../contracts.ts';
+import { requestRecheck } from '../control/evidence.ts';
 import { reconciler } from '../control/reconcile.ts';
 import { repository } from '../control/store.ts';
-import { authorize, schedule, server } from '../http.ts';
+import { authorize, call, Problem, schedule, server } from '../http.ts';
+import { incoming } from '../integrations/wazuh.ts';
 
 export function control(c: Config) {
   const store = repository(c);
@@ -35,13 +37,41 @@ export function control(c: Config) {
   });
   app.post('/v1/alerts', async (req, res) => {
     authorize(req, c.tokens, 'detector');
-    return res.status(202).send(store.intake(alert.parse(req.body)));
+    const signal = alert.parse(req.body);
+    if (signal.id.startsWith('wz-')) throw new Problem(400, 'reserved_namespace');
+    return res.status(202).send(store.intake(signal));
   });
   app.post('/v1/incidents/:id/approvals', async (req) => {
     const role = authorize(req, c.tokens, 'security', 'owner');
     const { version } = z.strictObject({ version: z.number().int().positive() }).parse(req.body);
     const incident = z.object({ id }).parse(req.params);
     return store.approve(incident.id, role, version);
+  });
+  app.post('/v1/integrations/wazuh', async (req, res) => {
+    authorize(req, c.tokens, 'wazuh');
+    const a = incoming(req.body);
+    const { scope, ref } = a.data;
+    const record = await call(c, 'gateway', 'executor', `/v1/records/${scope}/${ref}`).catch(
+      () => null,
+    );
+    if (record?.status === 404) throw new Problem(422, 'unknown_business_reference');
+    const check = receipt.safeParse(record?.data);
+    if (
+      record?.status !== 200 ||
+      !check.success ||
+      check.data.scope !== scope ||
+      check.data.ref !== ref
+    )
+      throw new Problem(503, 'gateway_unavailable');
+    return res.status(202).send(store.intake(a, 'wazuh'));
+  });
+  app.post('/v1/incidents/:id/rechecks', async (req) => {
+    authorize(req, c.tokens, 'security');
+    const p = z.object({ id }).parse(req.params);
+    const input = z
+      .strictObject({ version: z.number().int().positive(), ticket: ticket.optional() })
+      .parse(req.body);
+    return requestRecheck(c, store, p.id, input.version, input.ticket);
   });
   return app;
 }

@@ -1,6 +1,6 @@
 # Security and trust model
 
-Boundary Guard is an experimental, single-host lab for synthetic business operations. Run it on a development machine with an unprivileged account. It listens on IPv4 loopback. Keep it off public networks. Use fictitious data only.
+Containment Is All You Need is an experimental, single-host lab for synthetic business operations. Run it on a development machine with an unprivileged account. It listens on IPv4 loopback. Keep it off public networks. Use fictitious data only.
 
 ## Report a problem
 
@@ -10,6 +10,7 @@ Prefer the repository's private vulnerability reporting channel if enabled. Othe
 
 - The gateway is the enforcement point. It owns both the business journal and local holds. It must be trusted to enforce and report them. A compromised gateway or stolen executor token can change outcomes.
 - The detector can read the journal and submit alerts. It cannot call the release interface with its issued capabilities. False alerts can still suspend permitted high-risk actions.
+- The Wazuh intake token authorizes a dedicated route. The controller checks the enrolled agent and business reference, then discards unrelated fields. The mapping assumes a trusted sender and one manager. It cannot prove that a source report is true.
 - The controller holds the executive capability. It brokers approval and reads evidence. The witness ledger has a separate writer and reader. A compromised controller, common OS user, local administrator or multiple colluding parties is outside the demonstrated boundary.
 - Tokens are generated locally. Each child receives only its required subset via IPC. All processes run as the same OS account and share access to the state directory. Two tokens demonstrate two authorization checks. They cannot prove the presence of two independent people.
 - SQLite history rejects updates and deletes through ordinary SQL triggers. A local operator can change the files or schema. There is no independent tamper-proof log, encryption at rest, identity federation, key rotation or network isolation beyond loopback.
@@ -19,6 +20,6 @@ Prefer the repository's private vulnerability reporting channel if enabled. Othe
 
 Existing holds persist if the controller fails. New detections may wait in the detector outbox. There is a window before a new hold is applied. The demo deliberately executes three synthetic jobs before detection. The exercise does not prevent earlier disclosure or reverse a transfer.
 
-There is one process per service, no multi-host agreement protocol, no automated resolution of conflicting evidence and no backup service. The immutable ledger models one authoritative observation per reference. Conflicting replacements are rejected. The caller must escalate rejected submissions separately.
+There is one process per service, no multi-host agreement protocol, no automated resolution of conflicting evidence and no backup service. The immutable ledger models one authoritative observation per reference. Conflicting replacements are rejected. The caller must escalate rejected submissions separately. An accounting writer can append a financial correction. The ledger authenticates the role and binds the ticket to the original receipt. It cannot independently verify that a real correction happened. A security recheck and two fresh approvals are still required. Delivery counts cannot be adjusted.
 
-Never commit `.guard/` or forward the service ports. If local tokens are exposed, stop the stack, rotate the local tokens while stopped, and inspect the preserved incident records. Do not delete incident databases to clear a restriction.
+Never commit `.guard/`, `local-data/` or raw security events. Do not forward the service ports. If local tokens are exposed, stop the stack, rotate the local tokens while stopped, and inspect the preserved incident records. Do not delete incident databases to clear a restriction.

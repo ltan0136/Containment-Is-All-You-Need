@@ -138,7 +138,20 @@ test('attempted trial rejected by downstream leaves hold and invalidates approva
   failTrial = false;
   assert.deepEqual(failed.approvals, []);
   assert.equal(failed.reason, 'trial_failed');
+  const path = `/v1/incidents/${failed.id}/rechecks`;
+  assert.equal(
+    (await call(c, 'control', 'security', path, { version: failed.version, ticket: 'ADJ-4444' }))
+      .status,
+    409,
+  );
+  assert.equal((await call(c, 'control', 'security', path, { version: failed.version })).status, 200);
+  const next = await t.find((i) => i.state === 'review');
+  assert.deepEqual(next.approvals, []);
+  assert.equal((await vote(c, x, 'owner')).status, 409);
   assert.equal((await t.sensitive()).status, 423);
+  await approveBoth(c, next);
+  await t.find((i) => i.state === 'closed');
+  assert.equal((await t.sensitive()).status, 200);
 });
 test('expired reviews cannot be replayed after a fresh evidence check', async () => {
   await lab.stop('control');

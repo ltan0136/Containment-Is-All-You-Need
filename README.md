@@ -1,12 +1,18 @@
-# Boundary Guard
+# Containment Is All You Need
 
-**Keep checkout running while a risky export is on hold. Then kill the controller and check again.**
+**A cyber defense lab for containing incidents, keeping essential services online and verifying when it is safe to resume an operation.**
 
-[简体中文](README.zh-CN.md) · [Architecture](docs/architecture.md) · [HTTP contracts](docs/api.md) · [Verification](docs/verification.md) · [Trust model](SECURITY.md)
+[简体中文](README.zh-CN.md) · [Case study in Chinese](docs/case-study.md) · [Architecture](docs/architecture.md) · [Alert intake and recovery](docs/ingress-and-recovery.md) · [Verification](docs/verification.md) · [Trust model](SECURITY.md)
 
-Boundary Guard is a local reference implementation of scoped incident containment and evidence-based recovery. A detector observes committed operations. An OPA policy authorizes a hold for one scope and one action. The gateway enforces it locally. Recovery requires matching records from two services, separate role approvals and a rollback-only trial.
+A store starts exporting member records in bulk. Can you block exports at that store, keep its checkouts running and keep the restriction in force if the controller goes offline?
+
+The gateway enforces one restriction per incident. Open Policy Agent (OPA) decides which operations qualify. A release requires matching evidence from two services, separate approvals from security and the business owner, a rollback-only trial and confirmation from the gateway. The same workflow covers payments, social messaging, retail and bank reporting.
 
 The four processes communicate over HTTP on loopback and use four separate SQLite databases. Business operations create synthetic database records. No external payment, identity, messaging or security system is connected.
+
+![Read-only incident console showing a separate financial adjustment and two pending approvals](docs/console.png)
+
+*The local console uses synthetic data. This payment incident is still on hold after a correction of 1,800 cents. Both reviewers must approve it.*
 
 ## Run the failure experiment
 
@@ -14,13 +20,19 @@ Use **Node.js 24.24.0** and npm. From a clean checkout, run the following comman
 
 ```sh
 npm ci --ignore-scripts
+npm run replay
+npm run case-study
 npm run demo
 npm run continuity
 ```
 
+`npm run replay` classifies seven synthetic Wazuh-format records offline. Three meet the policy. The output separates duplicates, conflicting IDs, unregistered sources and policy rejections. The command takes no enforcement action.
+
+`npm run case-study` sends a current alert to the local controller. A financial discrepancy can be reconciled with an additional receipt and fresh approvals. A copy of a bank report already sent to an external recipient cannot be offset with a financial adjustment. See [HTTP contracts](docs/api.md) for the two distinct intake paths.
+
 `npm run demo` starts ephemeral processes, triggers a real journal rule, kills the controller, restarts the gateway, and checks both the allowed and restricted paths. It also demonstrates a bank disclosure mismatch. The script runs both approval roles with separate local tokens.
 
-`npm run continuity` sends four concurrent streams of requests after a hold is confirmed and the controller is stopped. It checks HTTP results and independently queries the gateway database after shutdown. Both commands exit nonzero on a failed assertion and remove their temporary state.
+`npm run continuity` sends four concurrent streams of requests after a hold is confirmed and the controller is stopped. It checks HTTP results and independently queries the gateway database after shutdown. The three live experiments exit nonzero on a failed assertion and remove their temporary state.
 
 | Request after controller shutdown | Expected HTTP status | Expected new rows |
 | --- | --- | ---: |
@@ -38,6 +50,7 @@ flowchart TD
   A[Application client] -->|Operations| G[Business gateway]
   G -->|Committed journal| D[Detector]
   D -->|Durable alert| C[Controller and OPA]
+  I[Synthetic Wazuh alert] -->|Source and reference checks| C
   C -->|Hold and readback| G
   W[Counterparty] -->|Receipt| L[Witness ledger]
   L -->|Observed units| C
@@ -69,12 +82,14 @@ npm run example -- account-U08
 npm run example -- desk-F06
 ```
 
-Finish a scope's existing review before repeating the example for that scope. Use Ctrl+C in the server terminal to stop. State survives in `.guard/`, including the private token file. Keep the directory local.
+Finish a scope's existing review before repeating the example for that scope. Use Ctrl+C in the server terminal to stop. State survives in `.guard/`, including private tokens. Keep the directory local. [Back up existing state before upgrading](docs/ingress-and-recovery.md#upgrading-the-local-lab).
 
 ## What to review
 
 | Question | Implementation | Test |
 | --- | --- | --- |
+| Does a Wazuh-format alert belong to this source and business record? | [Source mapping](src/integrations/wazuh.ts) and [live validation](src/services/control.ts) | [Ingress tests](tests/ingress.test.ts) |
+| Can a correction release a hold without a new review? | [Evidence checks](src/control/evidence.ts) and [ledger](src/services/ledger.ts) | [Reconciliation tests](tests/reconciliation.test.ts) |
 | Can an alert restrict checkout or an arbitrary scope? | [Registry](src/contracts.ts) and [Rego](policy/guard.rego) | [Policy cases](policy/guard_test.rego) |
 | Can a lost acknowledgement double-apply an action? | [Reconciler](src/control/reconcile.ts) and [gateway](src/services/gateway.ts) | [Real TCP response loss](tests/recovery.test.ts) |
 | Can concurrent approvals skip a reviewer or release another case? | [Versioned incident store](src/control/store.ts) | [Race and overlap tests](tests/business.test.ts) |
@@ -84,6 +99,6 @@ Run `npm run check` for type checks, lint and integration tests. The reviewed Wa
 
 ## Scope
 
-The implementation uses one registered burst rule, four domain profiles and an immutable scalar observation per business reference. Services share one OS account. The lab tests process failure, retries and scoped release under those assumptions. It is unsuitable for production traffic, regulated data or delegated administrative access. See [SECURITY.md](SECURITY.md) before adapting it.
+The implementation uses one journal rule, a limited Wazuh JSON adapter and four domain profiles. Each reference has one original observation and a financial recheck can use one additional ticket. Services share one OS account. The lab tests process failure, retries and scoped release under those assumptions. It is unsuitable for production traffic, regulated data or delegated administrative access. See [SECURITY.md](SECURITY.md) before adapting it.
 
 No license for the original project code has been selected in this snapshot. Third-party attribution is in [NOTICE](NOTICE).

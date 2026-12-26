@@ -36,7 +36,7 @@ export function repository(c: Config) {
     if (!r) throw new Problem(404, 'unknown_incident');
     return { signal: JSON.parse(String(r.signal)), x: JSON.parse(String(r.snapshot)) };
   }
-  function intake(a: Alert) {
+  function intake(a: Alert, source: 'detector' | 'wazuh' = 'detector') {
     const encoded = JSON.stringify(a);
     return transaction(db, () => {
       const prior = db.prepare('SELECT id,signal FROM incidents WHERE signal_id=?').get(a.id);
@@ -71,7 +71,7 @@ export function repository(c: Config) {
         x.due,
         x.version,
       );
-      audit(x, 'detector', x.reason);
+      audit(x, source, x.reason);
       return { id: x.id, replayed: false };
     });
   }

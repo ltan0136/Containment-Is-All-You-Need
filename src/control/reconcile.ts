@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type Alert, type Config, type Incident, readback, receipt } from '../contracts.ts';
 import { call, Problem } from '../http.ts';
+import { bound, readAdjustment } from './evidence.ts';
 import { allowed } from './policy.ts';
 import type { Repository } from './store.ts';
 
@@ -71,14 +72,37 @@ export function reconciler(c: Config, store: Repository) {
     const current = await observe(x);
     if (current.released || current.remaining < 1)
       return store.change(x, { ...reset, state: 'conflict' }, 'hold_missing');
-    const [expected, actual] = await Promise.all([evidence(x, 'gateway'), evidence(x, 'ledger')]);
-    if (expected === null || actual === null) {
+    const [expected, original] = await Promise.all([evidence(x, 'gateway'), evidence(x, 'ledger')]);
+    if (expected === null || original === null) {
       const attempts = x.attempts + 1;
       return store.change(
         x,
-        { ...reset, state: 'waiting', expected, actual, attempts, due: Date.now() + backoff(attempts) },
+        {
+          ...reset,
+          state: 'waiting',
+          expected,
+          actual: original,
+          attempts,
+          due: Date.now() + backoff(attempts),
+        },
         'awaiting_evidence',
       );
+    }
+    let actual = original;
+    if (x.adjustment) {
+      // Re-read the immutable ticket on every check, including after both approvals.
+      const a = await readAdjustment(c, x.adjustment.ticket);
+      if (
+        !bound(x, a, original, expected) ||
+        a.delta !== x.adjustment.delta ||
+        a.originalUnits !== x.adjustment.originalUnits
+      )
+        return store.change(
+          x,
+          { ...reset, state: 'conflict', expected, actual: original },
+          'adjustment_changed',
+        );
+      actual = original + a.delta;
     }
     if (
       expected !== actual ||

@@ -119,6 +119,8 @@ The [direct takeover channel](docs/takeover.md) preserves essential service unde
 
 Try `npm run federation` for [cooperation between three locally isolated sites](docs/federation.md). Each site keeps its credentials and journal local. Only signed pressure signals cross the reporting boundary.
 
+[Provisional core intake](docs/degraded-service.md) can preserve a request while the gateway is unreachable. A pending request is unconfirmed until the outlet has a matching gateway sequence.
+
 ## Scope
 
 The [telemetry integration](docs/telemetry.md) combines a Wazuh agent and manager with an OpenTelemetry Collector on internal networks. Its isolated synthetic exercise is separate from the default local stack.

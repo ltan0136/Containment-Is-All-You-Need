@@ -12,6 +12,8 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | 8411 | POST `/v1/safety/freeze` | guardian | [Security-signed takeover](takeover.md) |
 | 8411 | POST `/v1/safety/prepare` | guardian | Prepare return facts for one scope and reference |
 | 8411 | POST `/v1/safety/resume` | guardian | Return after two signatures, a ledger match and a trial |
+| 8413 | POST `/v1/intake`, GET `/v1/intake/{requestId}` and POST `/v1/intake/{requestId}/confirm` | outlet front | [Provisional core requests and readback](degraded-service.md) |
+| 8411 | POST `/v1/confirmations` | client | Check an exact prior core request without creating it |
 | 8411 | POST `/v1/operations` | client | Commit or replay the original result |
 | 8411 | POST `/v1/clients` | registrar | Register a client with principal, scope, SHA-256 digest and expiry in epoch milliseconds |
 | 8411 | GET `/v1/clients/{principal}` | registrar | Inspect expiry, scope and revocation |
@@ -73,7 +75,7 @@ The journal detector sends the following normalized envelope to `/v1/alerts`. Th
 
 The allowed rule depends on the registered scope. Accepted levels are 12–16. A scope cannot be a wildcard. A matching event ID can be replayed safely. The detector is a trusted input source and must ensure references are meaningful.
 
-An approval takes `{version,proof}`. The role comes from the token. The proof signs the current review as that role. A hold takes `{id,scope,action}`. Trial and release take `{target,ref,approval}` where approval contains the same review and both signatures. The release credential is separate. See [review semantics](reviews.md) and [local limits](local-limits.md).
+An approval takes `{version,proof}`. The role comes from the token. The proof signs the current review as that role. A new hold takes `{id,scope,action,ref}`. The `target` in a trial or release contains `{id,scope,action}`. A trial takes `{target,ref,approval,witness}` and a release takes `{target,ref,approval}`. Approval contains the exact review and both signatures. The release credential is separate. See [review semantics](reviews.md) and [local limits](local-limits.md).
 
 ## Interpreting failure
 
@@ -84,7 +86,8 @@ An approval takes `{version,proof}`. The role comes from the token. The proof si
 | 404 | Unknown incident, hold or record |
 | 409 | Conflicting replay, stale review, unavailable transition or invalid reference |
 | 422 | Policy, time, business reference or evidence binding rejected |
-| 423 | A scoped hold or a single, rolling or cumulative limit prevented a new job |
+| 423 | A manual takeover, scoped hold or temporary, single, rolling or cumulative limit prevented a new action |
+| 429 | The outlet's pending unit or request ceiling was reached |
 | 503 | Intake or recheck could not verify a required record with a peer |
 
 A response with `replayed: true` returns an earlier result. It provides no authorization for another job. A timeout is inconclusive. Reconcile the original operation or request ID before acting again.

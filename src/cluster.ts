@@ -32,7 +32,7 @@ export const capabilities: Record<Service, Role[]> = {
   ledger: ['accounting', 'receipt_reader'],
   detector: ['detector', 'journal'],
 };
-const dedicated: readonly Role[] = [
+export const dedicated: readonly Role[] = [
   'inspector',
   'guardian',
   'proposer',
@@ -42,10 +42,10 @@ const dedicated: readonly Role[] = [
   'release',
   'registrar',
 ];
-export function localConfig(dir = resolve('.guard'), ephemeral = false, witnessDir = dir): Config {
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
+function credentials(dir: string, witnessDir: string, initialize: boolean) {
+  if (initialize) mkdirSync(dir, { recursive: true, mode: 0o700 });
   const path = join(dir, 'tokens.json');
-  if (!existsSync(path)) {
+  if (initialize && !existsSync(path)) {
     const data = Object.fromEntries(
       roles
         .filter((role) => !dedicated.includes(role))
@@ -58,33 +58,39 @@ export function localConfig(dir = resolve('.guard'), ephemeral = false, witnessD
   // Preserve existing enrollments when adding a new capability.
   for (const role of dedicated) {
     const path = join(dir, `${role}.token`);
-    if (!existsSync(path))
+    if (initialize && !existsSync(path))
       writeFileSync(path, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 });
     tokens[role] = readFileSync(path, 'utf8').trim();
   }
   if (
-    roles.some((key) => !/^[a-f0-9]{64}$/.test(tokens[key] ?? '')) ||
+    roles.some((key) => typeof tokens[key] !== 'string' || !/^[a-f0-9]{64}$/.test(tokens[key] ?? '')) ||
     new Set(roles.map((k) => tokens[k])).size !== roles.length
   )
     throw Error('Invalid or reused role token');
   const pin = join(dir, 'enrollment.json');
-  const first = !existsSync(pin);
+  const first = initialize && !existsSync(pin);
   const reviewKeys = enroll(dir, first);
-  mkdirSync(witnessDir, { recursive: true, mode: 0o700 });
+  if (initialize) mkdirSync(witnessDir, { recursive: true, mode: 0o700 });
   const witnessKey = enrollment(join(witnessDir, 'witness.pem'), first);
   if (Object.values(reviewKeys).includes(witnessKey))
     throw Error('Witness must use an independent key');
   const expected = JSON.stringify({ reviewKeys, witnessKey });
   if (first) writeFileSync(pin, expected, { flag: 'wx', mode: 0o600 });
   if (readFileSync(pin, 'utf8') !== expected) throw Error('Signing key enrollment drift');
+  return { tokens, reviewKeys, witnessKey };
+}
+
+export function checkCredentials(dir: string) {
+  credentials(dir, dir, false);
+}
+
+export function localConfig(dir = resolve('.guard'), ephemeral = false, witnessDir = dir): Config {
   return {
     dir,
-    reviewKeys,
-    witnessKey,
+    ...credentials(dir, witnessDir, true),
     ports: ephemeral
       ? { gateway: 0, ledger: 0, control: 0 }
       : { gateway: 8411, ledger: 8412, control: 8410 },
-    tokens,
     interval: ephemeral ? 60 : 350,
     timeout: 1800,
     approvalMs: 300_000,

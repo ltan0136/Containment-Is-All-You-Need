@@ -18,9 +18,12 @@
 
 ```sh
 npm ci --ignore-scripts
+npm run doctor
 npm run check
 npm run resilience
 ```
+
+[离线自检](docs/doctor.md)默认只检查运行环境和策略。停掉本地四个进程后，可用 `npm run doctor -- --state .guard` 在临时副本上核对暂停状态、人工接管代次、累计用量和待发送的告警。检查通过也可能仍有业务暂停，输出不会解除限制。
 
 [持续受扰演练](docs/resilience.md)覆盖四个行业、八个业务范围。先停掉控制服务、检测器和网关，暂存核心请求并重启业务端。恢复网关后只靠本地限制处理连续请求，中途执行人工接管、交还、拒绝旧审批和重新核验。每个范围独立验收，任一范围未达标都会使命令失败。
 

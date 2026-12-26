@@ -32,15 +32,11 @@ export function freezeStatement(order: Freeze) {
 }
 
 type Facts = { units: number; jobs: number; exposure: number; activeHolds: number };
-export function safety(
-  db: DatabaseSync,
-  c: Config,
-  facts: (name: Scope, ref: string, now: number) => Facts,
-) {
+export function safetyReader(db: DatabaseSync) {
   const last = db.prepare(
     'SELECT id,generation,closed FROM takeovers WHERE scope=? ORDER BY generation DESC LIMIT 1',
   );
-  function state(name: Scope) {
+  return (name: Scope) => {
     const row = last.get(name);
     const manual = row?.closed === null;
     return {
@@ -48,7 +44,15 @@ export function safety(
       manual,
       session: manual ? String(row?.id) : null,
     };
-  }
+  };
+}
+
+export function safety(
+  db: DatabaseSync,
+  c: Config,
+  facts: (name: Scope, ref: string, now: number) => Facts,
+) {
+  const state = safetyReader(db);
   function requireManaged(name: Scope) {
     const status = state(name);
     if (status.manual) throw new Problem(423, 'manual_takeover');

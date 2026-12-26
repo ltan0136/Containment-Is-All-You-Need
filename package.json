@@ -8,6 +8,7 @@
     "node": ">=24.14.0 <25"
   },
   "scripts": {
+    "doctor": "node tools/doctor.ts",
     "compare": "node tools/compare.ts",
     "benchmark": "node tools/benchmark.ts",
     "peers": "node tools/peers.ts",

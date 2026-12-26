@@ -2,31 +2,12 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { capabilities } from '../src/cluster.ts';
-import type { Config, Scope } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
-import { type Review, review } from '../src/review.ts';
-import { signFreeze, signReview } from '../src/reviewer-keys.ts';
 import { approveBoth, client } from '../tools/client.ts';
+import { channel } from '../tools/lab-authority.ts';
 import { fixture } from './stack.ts';
 
 const name = 'store-A17';
-function channel(c: Config, scope: Scope = name) {
-  const send = (path: string, body?: unknown) =>
-    call(c, 'gateway', 'guardian', `/v1/safety/${path}`, body);
-  function freeze(generation = 0) {
-    const order = { scope, id: randomUUID(), generation, deadline: Date.now() + 60000 };
-    return { order, proof: signFreeze(c.dir, order) };
-  }
-  const prepare = async (ref: string) => review.parse((await send('prepare', { scope, ref })).data);
-  async function approved(r: Review) {
-    const security = signReview(c.dir, 'security', r);
-    const owner = signReview(c.dir, 'owner', r);
-    const result = await call(c, 'ledger', 'receipt_reader', '/v1/attestations', r);
-    assert.equal(result.status, 200);
-    return { approval: { review: r, signatures: { security, owner } }, witness: result.data };
-  }
-  return { send, freeze, prepare, approved };
-}
 
 test('direct takeover persists without central services and preserves other scopes and original effects', async (t) => {
   const { c, lab, dispose } = fixture();
@@ -38,7 +19,7 @@ test('direct takeover persists without central services and preserves other scop
   await target.core();
   await peer.core();
   await target.sensitive('old');
-  const { send, freeze, prepare, approved } = channel(c);
+  const { send, freeze, prepare, approved } = channel(c, name);
   const order = freeze();
   assert.equal(capabilities.control.includes('guardian'), false);
   for (const role of ['executor', 'release', 'proposer', 'security', 'owner', 'client'] as const)
@@ -117,7 +98,7 @@ test('a completed takeover fences even previously tried central approvals and ne
   await a.record();
   await a.burst();
   const incident = await a.find((x) => x.state === 'review');
-  const { send, freeze, approved, prepare } = channel(c);
+  const { send, freeze, approved, prepare } = channel(c, name);
   assert.ok(incident.review);
   const { id, action, scope, ref } = incident;
   const target = { id, scope, action };

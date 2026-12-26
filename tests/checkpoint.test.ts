@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { checkpoint, copyCheckpoint } from '../tools/checkpoint.ts';
+import { client } from '../tools/client.ts';
+import { inspectState } from '../tools/doctor.ts';
+import { fixture } from './stack.ts';
+
+test('only the stopped files captured by the external checkpoint may enter the new instance', async (t) => {
+  const { lab, c, dispose } = fixture();
+  t.after(dispose);
+  await lab.startAll();
+  const a = client(c, 'desk-F06', 'report', 0);
+  await a.core();
+  await lab.shutdown();
+  writeFileSync(join(c.dir, 'unrelated.txt'), 'outside archive');
+  const expected = checkpoint(c.dir);
+  const archive = copyCheckpoint(c.dir, expected, 'capture');
+  t.after(archive.dispose);
+  const copy = copyCheckpoint(archive.dir, expected, 'restore');
+  t.after(copy.dispose);
+  assert.notEqual(c.dir, copy.dir);
+  assert.notEqual(archive.dir, copy.dir);
+  assert.equal(inspectState(copy.dir).journal.last, 1);
+  writeFileSync(join(copy.dir, 'review-security.pem'), 'invalid');
+  assert.throws(() => inspectState(copy.dir), /credentials/);
+  assert.ok(inspectState(archive.dir));
+  assert.ok(inspectState(c.dir));
+  writeFileSync(join(archive.dir, 'unexpected.token'), 'extra');
+  assert.throws(() => copyCheckpoint(archive.dir, expected, 'restore').dispose(), /unexpected_file/);
+  assert.throws(() => copyCheckpoint(copy.dir, expected, 'restore').dispose(), /checkpoint_mismatch/);
+});

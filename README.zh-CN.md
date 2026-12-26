@@ -1,6 +1,6 @@
 # Containment Is All You Need
 
-**v1.0.0 · 自主网络防御实验系统**　[English](README.md)　[威胁模型](docs/threat-model.md)　[验收方法](docs/verification.md)　[安全边界](SECURITY.md)
+**v1.1.0 · 自主网络防御实验系统**　[English](README.md)　[威胁模型](docs/threat-model.md)　[验收方法](docs/verification.md)　[安全边界](SECURITY.md)
 
 门店开始大量导出会员资料，总部控制服务又突然失联。能否让收银继续运行，限制还在发生的导出，并在恢复前拿到可信的业务凭证？
 
@@ -21,7 +21,10 @@ npm ci --ignore-scripts
 npm run doctor
 npm run check
 npm run resilience
+npm run restore-drill
 ```
+
+[恢复演习](docs/restore.md)用隔离副本重新启动四个服务，复核重复退款、银行报表外发差异、积压群发告警和接管前的审批。命令只接受自己创建的合成数据。
 
 [离线自检](docs/doctor.md)默认只检查运行环境和策略。停掉本地四个进程后，可用 `npm run doctor -- --state .guard` 在临时副本上核对暂停状态、人工接管代次、累计用量和待发送的告警。检查通过也可能仍有业务暂停，输出不会解除限制。
 

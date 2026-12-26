@@ -8,6 +8,7 @@ Use an isolated checkout. Every test stack creates a temporary directory, indepe
 
 ```sh
 npm ci --ignore-scripts
+npm run doctor
 npm run check
 npm run replay
 npm run case-study
@@ -18,6 +19,7 @@ npm run benchmark
 npm run compare
 npm run federation
 npm run resilience
+npm run restore-drill
 ```
 
 The normal commands use the checked-in policy. With OPA 1.23.3 and GNU tar on Linux, also run `npm run policy:verify`. If `opa` is outside your PATH, set `OPA` to its absolute path. The verification command tests the Rego source and checks both the manifest and compiled bytes.
@@ -34,6 +36,7 @@ The normal commands use the checked-in policy. With OPA 1.23.3 and GNU tar on Li
 | [Statistical decisions](analysis.md) | Held-out risk, forecast error, [single and cooperating agents](agent-comparison.md), opted-in gateway results | Invalid labels, unauthorized proposals, inconsistent replay or missing costs |
 | [Site reporting](federation.md) | Distinct reporters, quiet and disconnected peers, independent local pressure | Action on remote claims alone or loss of core work |
 | [Sustained disruption](resilience.md) | Eight independent objectives across four domains, gateway loss, takeover and handback | Missing or late orders, exceeded bounds, unexpected durable effects or stale authorization |
+| [Isolated restoration](restore.md) | Reject a stale checkpoint and damaged copies, restart from a matched copy, reconcile four domains | Lost hold, duplicate effect, reset budget, missing alert or unverified return |
 | [Container exercise](compose.md) | Retail outlet restart, separate reviewer mounts, one vote followed by two | Shared driver keys, lost provisional order, premature release or failed readback |
 | [Telemetry](telemetry.md) | Real Wazuh and OpenTelemetry containers reporting one synthetic event | Missing delivery, loss of either signal or multiple cases |
 
@@ -43,7 +46,7 @@ The [fault proxy](../tests/recovery.test.ts) is only linked by the test suite. T
 
 The [Verify workflow](../.github/workflows/ci.yml) runs separate integration, Compose and telemetry jobs on Ubuntu. The integration job runs the command sequence above, rebuilds the policy, audits runtime packages and checks that tracked files remain unchanged. Use the log for the exact revision to report test counts. The Compose and telemetry jobs use disposable isolated checkouts. Their commands are in the linked guides.
 
-For machine-readable results use `npm run --silent evaluate`, `benchmark`, `compare`, `federation` or `resilience` with the same npm options. Keep the Git revision, platform, Node version and complete report. The held-out comparison is descriptive. A passing pipeline does not assert that an agent outperforms the baseline.
+For machine-readable results use `npm run --silent evaluate`, `benchmark`, `compare`, `federation`, `resilience` or `restore-drill` with the same npm options. Keep the Git revision, platform, Node version and complete report. The held-out comparison is descriptive. A passing pipeline does not assert that an agent outperforms the baseline.
 
 ## Controller outage after enforcement
 

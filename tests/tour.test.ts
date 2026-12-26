@@ -3,8 +3,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { limits } from '../src/admission.ts';
-import { comparisonScopes, type Scope, scopes } from '../src/contracts.ts';
+import { comparisonScopes, depots, type Scope, scopes } from '../src/contracts.ts';
+import { deliveryScope } from '../src/delivery-proof.ts';
 import { exportTour } from '../tools/tour.ts';
+import { custodySummary, deliverySummary } from '../tools/tour-results.ts';
 
 const read = (file: string) => readFileSync(new URL(`../docs/tour/${file}`, import.meta.url), 'utf8');
 
@@ -15,7 +17,7 @@ test('one-file tour has accessible diagrams, no external dependencies and exact 
     page,
     /<script [^>]*src=|rel="stylesheet"|src="(?!data:)|<iframe|<form|\.token|localhost:|127\.0\.0\.1:/i,
   );
-  assert.match(page, /src="data:image\/jpeg;base64,/);
+  assert.equal(page.match(/src="data:image\/jpeg;base64,/g)?.length, 2);
   for (const file of ['architecture.svg', 'architecture.zh-CN.svg']) {
     const svg = read(file);
     assert.match(svg, /<title id="heading">/);
@@ -50,4 +52,81 @@ test('guide includes all original comparison scopes, separates estimates and mea
     assert.equal(row.idle.verified - row.idle.standard, -1);
   }
   assert.deepEqual(seen, new Set(comparisonScopes));
+});
+
+test('receipt evidence counts committed jobs separately from matching outcomes', () => {
+  const sample = JSON.parse(read('results.js').split(' = ')[1].trim().slice(0, -1));
+  const d = sample.delivery;
+  assert.equal(d.offered, d.verified + d.held);
+  assert.equal(d.verified, d.confirmed + d.conflict);
+  assert.ok(d.conflict > 0 && d.held > 0 && d.confirmed > 0);
+  const base = deliveryScope.options.map((name) => ({
+    name,
+    core: 5,
+    legitimate: 2,
+    disputedExposure: 2,
+    receipts: null,
+  }));
+  const paired = {
+    schema: 1,
+    synthetic: true,
+    passed: true,
+    requestedCore: 20,
+    normalDistributions: 8,
+    disputedDistributions: 4,
+    core: { aggregate: 20, verified: 20 },
+    legitimate: { aggregate: 8, verified: 6 },
+    aggregate: base,
+    verified: base.map((r, i) => ({
+      ...r,
+      legitimate: i % 2 ? 1 : 2,
+      disputedExposure: 0,
+      receipts: { confirmed: i % 2 ? 0 : 2, conflict: i % 2, awaiting: 0, partial: 0 },
+    })),
+  };
+  assert.deepEqual(deliverySummary(paired), d);
+  paired.verified[0].receipts.confirmed = 1;
+  assert.throws(() => deliverySummary(paired));
+});
+
+test('all three depot checkpoints balance and exclude request details', () => {
+  const sample = JSON.parse(read('results.js').split(' = ')[1].trim().slice(0, -1));
+  const d = sample.logistics;
+  assert.deepEqual(
+    d.sites.map((x: { name: string }) => x.name),
+    [...depots],
+  );
+  const checkpoints = (key: string) =>
+    d.sites.map((site: Record<string, unknown>) => ({ name: site.name, balance: site[key] }));
+  const drill = {
+    schema: 1,
+    synthetic: true,
+    passed: true,
+    rounds: 36,
+    restoredStaged: d.staged,
+    duplicateDebits: 0,
+    unresolvedDepots: 1,
+    recovered: checkpoints('start'),
+    afterScans: checkpoints('scans'),
+    results: checkpoints('final').map((row: object) => ({
+      ...row,
+      passed: true,
+      tracking: 'ignored',
+      duplicateDebits: 0,
+      measurement: {
+        offered: 36,
+        completed: 36,
+        settled: 4,
+        deferred: 4,
+        settlementMs: 42,
+        heldEffects: 0,
+      },
+    })),
+  };
+  assert.deepEqual(custodySummary(drill), d);
+  drill.results[0].balance.onHand++;
+  assert.throws(() => custodySummary(drill));
+  drill.results[0].balance.onHand--;
+  drill.afterScans.reverse();
+  assert.throws(() => custodySummary(drill));
 });

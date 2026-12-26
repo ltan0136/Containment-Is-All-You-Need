@@ -3,7 +3,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import { limits } from '../src/admission.ts';
-import { comparisonScopes, scope, scopes } from '../src/contracts.ts';
+import { comparisonScopes, depot, depots, scope, scopes } from '../src/contracts.ts';
+import { deliveryScope } from '../src/delivery-proof.ts';
+import { inventory } from '../src/logistics/proof.ts';
 
 const n = z.number().int().nonnegative();
 const counts = z.object({ requested: n, completed: n });
@@ -47,7 +49,136 @@ const restored = receipt.extend({
   pending: z.tuple([z.literal(1), z.literal(0)]),
 });
 
-export function projection(raw: unknown, claims: unknown, recovery: unknown) {
+const distribution = z.object({
+  name: deliveryScope,
+  core: n,
+  legitimate: n,
+  disputedExposure: n,
+});
+const envelope = z.object({ aggregate: n, verified: n });
+const deliveries = receipt.extend({
+  requestedCore: n,
+  normalDistributions: n,
+  disputedDistributions: n,
+  core: envelope,
+  legitimate: envelope,
+  aggregate: z.array(distribution.extend({ receipts: z.null() })).length(deliveryScope.options.length),
+  verified: z
+    .array(
+      distribution.extend({
+        receipts: z.object({
+          confirmed: n,
+          conflict: n,
+          awaiting: z.literal(0),
+          partial: z.literal(0),
+        }),
+      }),
+    )
+    .length(deliveryScope.options.length),
+});
+export function deliverySummary(input: unknown) {
+  const d = deliveries.parse(input);
+  for (const mode of ['aggregate', 'verified'] as const) {
+    const rows = d[mode];
+    assert.equal(new Set(rows.map((r) => r.name)).size, rows.length);
+    assert.equal(d.core[mode], d.requestedCore);
+    assert.equal(
+      rows.reduce((s, r) => s + r.core, 0),
+      d.core[mode],
+    );
+    assert.equal(
+      rows.reduce((s, r) => s + r.legitimate, 0),
+      d.legitimate[mode],
+    );
+  }
+  // Count jobs here. A bank copy and a social recipient are different units.
+  const disputed = d.aggregate.filter((r) => r.disputedExposure > 0).length;
+  assert.equal(disputed, d.disputedDistributions);
+  assert.equal(d.normalDistributions, d.legitimate.aggregate);
+  let confirmed = 0,
+    conflict = 0;
+  for (const row of d.verified) {
+    assert.equal(row.disputedExposure, 0);
+    assert.equal(row.receipts.confirmed + row.receipts.conflict, row.legitimate);
+    confirmed += row.receipts.confirmed;
+    conflict += row.receipts.conflict;
+  }
+  assert.ok(d.legitimate.verified <= d.normalDistributions);
+  return {
+    core: d.requestedCore,
+    offered: d.normalDistributions,
+    disputed,
+    aggregate: d.legitimate.aggregate,
+    verified: d.legitimate.verified,
+    confirmed,
+    conflict,
+    held: d.normalDistributions - d.legitimate.verified,
+  };
+}
+
+const stock = z.object({ name: depot, balance: inventory });
+const custody = receipt.extend({
+  rounds: z.literal(36),
+  restoredStaged: n,
+  duplicateDebits: z.literal(0),
+  unresolvedDepots: z.literal(1),
+  recovered: z.array(stock).length(depots.length),
+  afterScans: z.array(stock).length(depots.length),
+  results: z
+    .array(
+      stock.extend({
+        passed: z.literal(true),
+        duplicateDebits: z.literal(0),
+        measurement: z.object({
+          completed: n,
+          offered: n,
+          settled: n,
+          deferred: n,
+          heldEffects: z.literal(0),
+        }),
+      }),
+    )
+    .length(depots.length),
+});
+export function custodySummary(input: unknown) {
+  const d = custody.parse(input);
+  let staged = 0,
+    online = 0,
+    queued = 0;
+  for (const rows of [d.recovered, d.afterScans, d.results])
+    assert.deepEqual(
+      rows.map((r) => r.name),
+      [...depots],
+    );
+  const sites = d.results.map(({ name, balance, measurement }, i) => {
+    const start = d.recovered[i].balance,
+      scans = d.afterScans[i].balance;
+    assert.equal(start.received, scans.received);
+    assert.equal(start.onHand, scans.onHand);
+    assert.equal(scans.delivered + scans.disputed, start.staged);
+    assert.equal(scans.staged + scans.transit, 0);
+    assert.equal(balance.received, scans.received + d.rounds);
+    assert.equal(balance.disputed, scans.disputed);
+    assert.equal(measurement.offered, d.rounds);
+    assert.equal(measurement.completed, d.rounds);
+    assert.equal(measurement.settled, measurement.deferred);
+    staged += start.staged;
+    online += measurement.completed;
+    queued += measurement.settled;
+    return { name, start, scans, final: balance };
+  });
+  assert.equal(staged, d.restoredStaged);
+  assert.equal(sites.filter((r) => r.final.disputed > 0).length, d.unresolvedDepots);
+  return { staged, online, queued, duplicateDebits: d.duplicateDebits, sites };
+}
+
+export function projection(
+  raw: unknown,
+  claims: unknown,
+  recovery: unknown,
+  delivery: unknown,
+  logistics: unknown,
+) {
   const { rounds, results } = incident.parse(raw);
   const paired = bookings.parse(claims);
   const restoredState = restored.parse(recovery);
@@ -119,15 +250,19 @@ export function projection(raw: unknown, claims: unknown, recovery: unknown) {
     pairedCore: total,
     blockedCopies: restoredState.refused.length,
     profiles,
+    delivery: deliverySummary(delivery),
+    logistics: custodySummary(logistics),
   };
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const [mode, a, b, c, ...rest] = process.argv.slice(2);
-  if (!['check', 'write'].includes(mode) || !a || !b || !c || rest.length)
-    throw Error('Expected check|write RESILIENCE_JSON RESERVATIONS_JSON RESTORE_JSON');
+  const [mode, a, b, c, d, e, ...rest] = process.argv.slice(2);
+  if (!['check', 'write'].includes(mode) || !a || !b || !c || !d || !e || rest.length)
+    throw Error(
+      'Expected check|write RESILIENCE_JSON RESERVATIONS_JSON RESTORE_JSON DELIVERY_JSON LOGISTICS_JSON',
+    );
   const parse = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
-  const data = projection(parse(a), parse(b), parse(c));
+  const data = projection(parse(a), parse(b), parse(c), parse(d), parse(e));
   const file = new URL('../docs/tour/results.js', import.meta.url);
   const contents = `globalThis.labResults = ${JSON.stringify(data, null, 2)};\n`;
   if (mode === 'write') writeFileSync(file, contents);

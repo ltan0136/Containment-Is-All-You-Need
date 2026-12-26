@@ -25,8 +25,8 @@ export function exportTour() {
     .replace(/<script src="results.js" defer><\/script>\s*<script src="tour.js" defer><\/script>/, '')
     .replace("script-src 'self'", `script-src ${hashes.join(' ')}`)
     .replace(
-      'src="continuity.jpg"',
-      () => `src="data:image/jpeg;base64,${read('continuity.jpg').toString('base64')}"`,
+      /src="((?:continuity|warehouse)\.jpg)"/g,
+      (_, name: string) => `src="data:image/jpeg;base64,${read(name).toString('base64')}"`,
     )
     .replaceAll(
       'architecture.zh-CN.svg',

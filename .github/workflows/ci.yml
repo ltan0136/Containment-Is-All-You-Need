@@ -62,7 +62,7 @@ jobs:
         run: npm run --silent logistics-drill | tee "$RUNNER_TEMP/logistics.json"
       - name: Confirm the illustrated guide agrees with live exercises
         run: |
-          node tools/tour-results.ts check "$RUNNER_TEMP/resilience.json" "$RUNNER_TEMP/claims.json" "$RUNNER_TEMP/restore.json"
+          node tools/tour-results.ts check "$RUNNER_TEMP/resilience.json" "$RUNNER_TEMP/claims.json" "$RUNNER_TEMP/restore.json" "$RUNNER_TEMP/delivery.json" "$RUNNER_TEMP/logistics.json"
           npm run tour
       - run: npm audit --omit=dev --audit-level=high
       - run: git diff --exit-code

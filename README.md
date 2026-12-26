@@ -6,7 +6,7 @@
 
 ![An open business lane and a separately gated report delivery at a local gateway](docs/tour/continuity.jpg)
 
-[Explore four scenarios](docs/tour/README.md) · [See the architecture](docs/architecture.md) · [Inspect a recovery drill](docs/restore.md)
+[Explore five scenarios](docs/tour/README.md) · [See the architecture](docs/architecture.md) · [Inspect a recovery drill](docs/restore.md)
 
 The gateway checks every new effect against local limits, identity and active restrictions. An optional model can request a temporary reduction in capacity. Recovery requires independent records, two signatures, a rollback-only trial and readback. These are synthetic businesses with real HTTP requests, process failures and SQLite transactions. Keep customer data and production systems outside the lab.
 
@@ -16,7 +16,7 @@ The gateway checks every new effect against local limits, identity and active re
 
 ### Explore without running services
 
-Open [the guide](docs/tour/index.html) from a local checkout. Select banking, social, retail or payments. Compare fixed-rule estimates against committed activity, then see how unused reservations affect other customers. Run `npm run tour` to build one portable file at `reports/containment-tour.html`. It needs no credentials or live services.
+Open [the guide](docs/tour/index.html) from a local checkout. Compare banking, social, retail and payments against a fixed rule. Inspect final receipts, trace parcels through two depots and see how unused reservations affect other customers. Run `npm run tour` to build one portable file at `reports/containment-tour.html`. It needs no credentials or live services.
 
 ## Run the incident
 
@@ -82,7 +82,7 @@ The detector reads committed work. A third sensitive job can trigger containment
 
 ## Follow an incident
 
-![The real console shows three holds, one manual takeover and a two-copy reservation with zero committed copies](docs/tour/console.png)
+![Read-only console with ten scopes, two incident holds, one manual takeover, a receipt mismatch and a depot dispute](docs/tour/console.png)
 
 *Read-only console with synthetic records. Service objectives, active restrictions and committed volumes are separate. Ledger liveness alone cannot establish a match.*
 

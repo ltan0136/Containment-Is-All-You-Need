@@ -76,5 +76,77 @@ globalThis.labResults = {
         "verified": 4
       }
     }
-  ]
+  ],
+  "delivery": {
+    "core": 20,
+    "offered": 8,
+    "disputed": 4,
+    "aggregate": 8,
+    "verified": 6,
+    "confirmed": 4,
+    "conflict": 2,
+    "held": 2
+  },
+  "logistics": {
+    "staged": 14,
+    "online": 72,
+    "queued": 8,
+    "duplicateDebits": 0,
+    "sites": [
+      {
+        "name": "depot-L01",
+        "start": {
+          "received": 44,
+          "onHand": 36,
+          "staged": 8,
+          "transit": 0,
+          "delivered": 0,
+          "disputed": 0
+        },
+        "scans": {
+          "received": 44,
+          "onHand": 36,
+          "staged": 0,
+          "transit": 0,
+          "delivered": 0,
+          "disputed": 8
+        },
+        "final": {
+          "received": 80,
+          "onHand": 72,
+          "staged": 0,
+          "transit": 0,
+          "delivered": 0,
+          "disputed": 8
+        }
+      },
+      {
+        "name": "depot-L02",
+        "start": {
+          "received": 44,
+          "onHand": 38,
+          "staged": 6,
+          "transit": 0,
+          "delivered": 0,
+          "disputed": 0
+        },
+        "scans": {
+          "received": 44,
+          "onHand": 38,
+          "staged": 0,
+          "transit": 0,
+          "delivered": 6,
+          "disputed": 0
+        },
+        "final": {
+          "received": 80,
+          "onHand": 60,
+          "staged": 0,
+          "transit": 0,
+          "delivered": 20,
+          "disputed": 0
+        }
+      }
+    ]
+  }
 };

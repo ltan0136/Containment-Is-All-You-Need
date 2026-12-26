@@ -20,7 +20,9 @@ export function exportTour() {
     return `<script>${code}</script>`;
   }
   const scripts = script('results.js') + script('view.js') + script('tour.js');
+  const mark = '../../public/mark.svg';
   return source('index.html')
+    .replaceAll(mark, `data:image/svg+xml;base64,${read(mark).toString('base64')}`)
     .replace('<link rel="stylesheet" href="tour.css">', () => `<style>${source('tour.css')}</style>`)
     .replace(
       /<script src="results.js" defer><\/script>\s*<script src="view.js" defer><\/script>\s*<script src="tour.js" defer><\/script>/,

@@ -84,9 +84,11 @@ footer .frame {
   letter-spacing: -0.6px;
   margin-right: auto;
 }
-.brand svg {
-  color: var(--accent);
-  flex-shrink: 0;
+.brand img,
+.signature img {
+  display: block;
+  flex: none;
+  height: auto;
 }
 nav {
   gap: 30px;
@@ -521,6 +523,17 @@ aside {
   font-size: 15px;
   color: var(--muted);
 }
+.signature {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.signature span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.95em;
+  font-weight: 450;
+}
 footer {
   border-top: 1px solid var(--line);
   margin-top: 46px;
@@ -637,6 +650,12 @@ footer .frame {
     scroll-margin-top: 1rem;
   }
 }
+@media (min-width: 1051px) and (max-width: 1140px) {
+  .nav,
+  nav {
+    gap: 18px;
+  }
+}
 @media (max-width: 1050px) {
   nav {
     display: none;
@@ -663,6 +682,9 @@ footer .frame {
   body {
     font-size: 16px;
   }
+  .brand img {
+    width: 36px;
+  }
   .brand {
     font-size: 16px;
     line-height: 1.24;
@@ -670,6 +692,7 @@ footer .frame {
     letter-spacing: -0.3px;
   }
   .nav {
+    gap: 12px;
     min-height: 64px;
   }
   .languageChoice {
@@ -768,8 +791,14 @@ footer .frame {
   #result {
     padding: 12px 14px;
   }
+  .signature {
+    gap: 8px;
+  }
+  .signature img {
+    width: 40px;
+  }
   footer .frame {
-    align-items: baseline;
+    align-items: center;
     font-size: 13px;
   }
   footer a {
@@ -814,11 +843,13 @@ footer .frame {
   }
 }
 @media (max-width: 385px) {
-  .brand svg {
-    display: none;
+  .brand img {
+    width: 30px;
   }
   .brand {
-    font-size: 15px;
+    gap: 6px;
+    font-size: 14px;
+    text-wrap: balance;
     overflow-wrap: anywhere;
   }
   .nav {

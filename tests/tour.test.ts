@@ -36,6 +36,28 @@ test('one-file tour has accessible diagrams, no external dependencies and exact 
   }
 });
 
+test('the project pages share a self-contained Cora mark and the portable guide embeds it', () => {
+  const mark = read('../../public/mark.svg');
+  assert.match(mark, /<title[^>]*>Cora · Containment Is All You Need<\/title>/);
+  assert.doesNotMatch(mark, /<script|<foreignObject|<image|href\s*=|\bon\w+\s*=|url\s*\(/i);
+  for (const file of ['README.md', 'README.zh-CN.md']) {
+    const page = read(`../../${file}`);
+    assert.match(page, /<img [^>]*src="public\/mark.svg"[^>]*alt="[^"]*Cora/);
+  }
+  for (const [page, asset] of [
+    [read('index.html'), '../../public/mark.svg'],
+    [read('../../public/index.html'), '/mark.svg'],
+  ]) {
+    assert.ok(page.includes(`href="${asset}"`));
+    assert.ok(page.includes(`src="${asset}"`));
+  }
+  const embedded = `data:image/svg+xml;base64,${Buffer.from(mark).toString('base64')}`;
+  const portable = exportTour();
+  assert.ok(portable.includes(`src="${embedded}"`));
+  assert.ok(portable.includes(`href="${embedded}"`));
+  assert.doesNotMatch(portable, /public\/mark\.svg/);
+});
+
 test('guide includes all original comparison scopes, separates estimates and measurements, and shows the downside', () => {
   const sample = JSON.parse(read('results.js').split(' = ')[1].trim().slice(0, -1));
   assert.equal(sample.core, comparisonScopes.length * sample.rounds);

@@ -1,5 +1,10 @@
 const data = globalThis.labResults;
 const labels = {
+  guardian: ['穿山甲 Cora', 'Cora the pangolin'],
+  cora: [
+    '盾上的 C 代表 Containment（隔离）与 Continuity（持续运行）。',
+    'The C on her shield stands for containment and continuity.',
+  ],
   offline: ['离线分析', 'Offline analysis'],
   studyHead: ['额度足够，业务条件也满足吗？', 'What can a quota miss?'],
   studyText: [

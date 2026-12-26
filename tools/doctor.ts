@@ -285,6 +285,9 @@ export async function doctor(dir?: string) {
     }
     requireState(
       roles.every((r) => Object.values(capabilities).some((list) => list.includes(r))) &&
+        Object.entries(capabilities).every(
+          ([service, list]) => list.includes('continuity') === (service === 'gateway'),
+        ) &&
         !capabilities.detector.includes('release') &&
         !capabilities.detector.includes('executor') &&
         ['courier', 'recipient'].every((r) =>

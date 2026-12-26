@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { admission, admissionUpgrade, exposureOf } from '../admission.ts';
 import { observations } from '../analysis/features.ts';
 import { auditAccess, auditUpgrade } from '../audit.ts';
+import { gatewayReader } from '../continuity.ts';
 import {
   type Config,
   depot,
@@ -285,6 +286,18 @@ export function gateway(c: Config) {
       safetyMode.requireManaged(input.scope);
       return temporary.request(input, Date.now());
     });
+  });
+  // Reuse the admission readers without exposing session IDs, grant IDs or receipts.
+  const evidence = gatewayReader(db, (name, now) => ({
+    usage: budget.read(name, now).usage,
+    reserved: booked.usage(name, now),
+    activeHolds: active.get(name, scopes[name].risk)?.n,
+    manual: safetyMode.state(name).manual,
+    temporaryUntil: temporary.active(name, now)?.expires ?? null,
+  }));
+  app.get('/v1/continuity', async (req) => {
+    authorize(req, c.tokens, 'continuity');
+    return evidence(Date.now());
   });
   app.get('/v1/budgets/:scope', async (req) => {
     authorize(req, c.tokens, 'executor');

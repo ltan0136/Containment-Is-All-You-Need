@@ -25,6 +25,7 @@ if (service === 'detector') {
               c,
               c.front,
               scope.parse(c.outletScope ?? 'store-A17'),
+              c.tokens.continuity,
             );
   await app.listen({ host: '0.0.0.0', port: service === 'shop' ? 8413 : c.ports[service] });
   process.once('SIGTERM', () => void app.close());

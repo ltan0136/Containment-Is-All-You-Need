@@ -9,6 +9,7 @@ import type { Config } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
 import { cooldownMs, freshnessMs, leases, leaseUpgrade } from '../src/leases.ts';
 import { client } from '../tools/client.ts';
+import { status } from '../tools/status.ts';
 import { deliverProposal, fixture } from './stack.ts';
 
 const name = 'store-A17';
@@ -107,6 +108,14 @@ test('a real planner can narrow an active window even when no controller or dete
   for (let i = 0; i < 3; i++) await post(c, 40);
   const result = await step(name, channel, decide);
   assert.equal(result.status, 200);
+  const report = await status({ ports: c.ports, gatewayKey: c.tokens.continuity });
+  const current = report.rows.find((x) => x.scope === name)?.restriction;
+  assert.ok(
+    current?.temporaryUntil &&
+      report.gateway.state === 'sampled' &&
+      current.temporaryUntil > report.gateway.sampledAt,
+  );
+  assert.deepEqual(current.rolling, { jobs: 75, volume: 150 });
   assert.equal((await post(c, 31)).status, 423);
   assert.equal((await post(c, 30)).status, 200);
   assert.equal((await a.core('ok', 'essential')).status, 200);

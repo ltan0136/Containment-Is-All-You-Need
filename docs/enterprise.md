@@ -23,11 +23,11 @@ Checkout here ends at a local commit. External settlement or delivery needs its 
 
 | Stage | Existing evidence | What would advance the stage |
 | --- | --- | --- |
-| 1 · Deterministic defense and continuity | [Local limits](local-limits.md), [outlet intake](degraded-service.md), [separate processes](compose.md), [sustained disruption](resilience.md) | With central control already down, distinguish commits, backlog, review and missing evidence. Verify which restrictions took effect locally. Score every service commitment independently. |
+| 1 · Deterministic defense and continuity | [Local limits](local-limits.md), [outlet intake](degraded-service.md), [direct service evidence](status.md), [sustained disruption](resilience.md) | Link observed commits and unresolved requests to the full set of unique requests due. Score each commitment separately, including delays during recovery. |
 | 2 · Bounded autonomy | [Single and cooperating agents](agent-comparison.md), [temporary limits](autonomy.md), [peer signals](federation.md) | Compare current and proposed decisions on identical demand. Verify harm and collateral interruption independently. Test abstention and takeover when signals are missing, conflicting or misleading. Keep model action off by default. |
 | 3 · Sustained partial compromise and trusted recovery | [Direct takeover](takeover.md), [two reviewers](reviews.md), [isolated restore](restore.md) | Separate failure domains and recovery authority. Verify service, fence stale approvals, assume control and restore in steps even with an untrustworthy controller. This requires independent administration beyond a single-host restart. |
 
-Work can span all three stages. The immediate gap is operational evidence in stage one. Retain the regression checks from stages two and three.
+Work can span all three stages. Stage one now has live observations. A snapshot alone cannot prove that every request due was served on time. Retain the regression checks from stages two and three.
 
 ## Follow one service through the next acceptance run
 
@@ -46,7 +46,7 @@ A known duplicate debit, a prohibited commit under an active hold or an unverifi
 
 ## Development order
 
-1. **Establish operational facts.** Give an observer outside the controller evidence of service progress, backlog and restrictions. A failed observation path must leave business writes independent.
+1. **Observe the service directly.** [Read the gateway and outlet](status.md) independently of the controller. Verify which holds took effect before disconnection, which appeared only after reconnection, and which requests still require review. A failed read must leave business writes independent.
 2. **Evaluate bounded autonomy on that service.** Measure local limits and temporary reductions against those outcomes before considering broader authority. One-off telemetry handoffs, offline comparisons and model scores each provide partial evidence.
 3. **Separate trusted recovery from common failures.** Separate credentials, checkpoint custody and operator responsibilities before testing host failure and handback. Leave claims open until those conditions exist.
 

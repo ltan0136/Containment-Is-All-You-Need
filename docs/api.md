@@ -8,6 +8,8 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 
 | Port | Method and path | Capability | Result |
 | --- | --- | --- | --- |
+| 8411 | GET `/v1/continuity` | gateway continuity | [Aggregate core commits and local restrictions](status.md) across the scope registry |
+| 8413 | GET `/v1/continuity` | separate outlet continuity | [Counts and oldest intake times](status.md) for pending and review queues on one outlet |
 | 8411 | GET `/v1/safety/{scope}` | guardian | Direct scope status, generation and impact |
 | 8411 | POST `/v1/safety/freeze` | guardian | [Security-signed takeover](takeover.md) |
 | 8411 | POST `/v1/safety/prepare` | guardian | Prepare return facts for one scope and reference |

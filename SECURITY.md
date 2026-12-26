@@ -22,6 +22,8 @@ See the [threat model](docs/threat-model.md) for capabilities and acceptance cri
 
 ## Failure boundaries
 
+The [continuity reader](docs/status.md) can see aggregate progress and restrictions across scopes, including business volume. Protect its reports. The Compose reader gets a different credential for each service and no database files. The read paths return no request IDs or review material and do not change business or control state. Gateway access auditing still applies. The reader uses fixed local destinations and rejects redirects. It relies on the trusted host, clock, local network and responding services. A compromised source can fabricate a plausible snapshot. Never treat the snapshot as authorization to release, retry or declare recovery.
+
 The [statistical analyst](docs/analysis.md) reads numeric aggregates across registered scopes with a dedicated identity. Its credential cannot read raw journal rows or perform mutations. The service still trusts the local runtime and any installed dependencies. A typed boundary prevents free-text instructions from reaching this model but cannot guarantee truthful measurements or accurate classification.
 
 The [optional agent](docs/autonomy.md) combines that read role with a proposer identity. The gateway independently validates current pressure and bounds the effect to a single opted-in scope for 15 seconds, once per minute. A malicious recommendation under genuine pressure can still deny legitimate sensitive work. No proposal can restrict an essential action, erase a budget, approve a review or retire a hold.

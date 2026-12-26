@@ -72,5 +72,21 @@ if (!existsSync(path))
     mode: 0o600,
   });
 const { front, outbound } = JSON.parse(readFileSync(path, 'utf8'));
-provision('shop', { ...c, dir: '/state', network: 'compose', tokens: { client: outbound }, front });
+// The outlet gets its own reader secret. It cannot use it to query the gateway.
+const readerPath = join(operator, 'outlet-continuity.token');
+if (!existsSync(readerPath)) writeFileSync(readerPath, secret(), { flag: 'wx', mode: 0o600 });
+const reader = readFileSync(readerPath, 'utf8').trim();
+if (
+  !/^[a-f0-9]{64}$/.test(reader) ||
+  [front, outbound, ...Object.values(c.tokens)].includes(reader) ||
+  [front, outbound].includes(c.tokens.continuity)
+)
+  throw Error('Invalid or reused continuity credential');
+provision('shop', {
+  ...c,
+  dir: '/state',
+  network: 'compose',
+  tokens: { client: outbound, continuity: reader },
+  front,
+});
 console.log('Prepared separate private service views. No published ports.');

@@ -104,7 +104,7 @@ for (const [scope, peer, units] of pairs) {
       'trial left no durable job',
     );
     assert.equal((await target.sensitive()).status, 200);
-    const retired = { id: done.id, scope, action: held.action };
+    const retired = { id: done.id, scope, action: held.action, ref: 'order' };
     assert.equal((await call(c, 'gateway', 'executor', '/v1/holds', retired)).status, 409);
   });
 }

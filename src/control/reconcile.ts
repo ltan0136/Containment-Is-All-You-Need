@@ -3,11 +3,18 @@ import { limits } from '../admission.ts';
 import { type Alert, type Config, type Incident, readback, receipt, scopes } from '../contracts.ts';
 import { call, Problem } from '../http.ts';
 import { review } from '../review.ts';
+import { awaitIssuance, witnessed } from '../witness.ts';
 import { bound, readAdjustment } from './evidence.ts';
 import { allowed } from './policy.ts';
 import type { Repository } from './store.ts';
 
-const reset = { approvals: [], deadline: null, review: undefined, signatures: undefined };
+const reset = {
+  trialFailure: undefined,
+  approvals: [],
+  deadline: null,
+  review: undefined,
+  signatures: undefined,
+};
 const trial = z.strictObject({
   id: z.uuid(),
   ref: z.string(),
@@ -47,7 +54,7 @@ export function reconciler(c: Config, store: Repository) {
     if (x.state === 'queued') {
       if (!allowed('contain', 'detector', signal))
         return store.change(x, { state: 'conflict' }, 'policy_changed');
-      const ack = await call(c, 'gateway', 'executor', '/v1/holds', target);
+      const ack = await call(c, 'gateway', 'executor', '/v1/holds', { ...target, ref: x.ref });
       if (ack.status !== 200) throw Error('Command unavailable');
       const saved = await observe(x);
       if (saved.released || saved.remaining < 1) throw Error('Unconfirmed hold');
@@ -161,10 +168,32 @@ export function reconciler(c: Config, store: Repository) {
         'evidence_matched',
       );
     }
-    const r = await call(c, 'gateway', 'executor', '/v1/trials', { target, ref: x.ref, approval });
+    const ledger = await call(c, 'ledger', 'receipt_reader', '/v1/attestations', x.review);
+    if (ledger.status >= 500) throw Error('Witness unavailable');
+    await awaitIssuance(ledger.data);
+    if (!x.review || ledger.status !== 200 || !witnessed(c, x.review, ledger.data, Date.now()))
+      return store.change(
+        x,
+        { ...reset, state: 'conflict', trialFailure: 'unverified_witness' },
+        'trial_failed',
+      );
+    const r = await call(c, 'gateway', 'executor', '/v1/trials', {
+      target,
+      ref: x.ref,
+      approval,
+      witness: ledger.data,
+    });
     const probe = trial.safeParse(r.data);
     if (r.status !== 200 || !probe.success || probe.data.id !== x.id || probe.data.ref !== x.ref) {
-      return store.change(x, { ...reset, state: 'conflict' }, 'trial_failed');
+      return store.change(
+        x,
+        {
+          ...reset,
+          state: 'conflict',
+          trialFailure: r.status === 200 ? 'invalid_readback' : 'gateway_rejected',
+        },
+        'trial_failed',
+      );
     }
     if (!allowed('release', 'executor', signal, x, true))
       return store.change(x, { ...reset, state: 'checking' }, 'release_denied');

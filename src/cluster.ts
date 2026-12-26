@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { type Config, type Role, roles, type Service, type Tokens } from './contracts.ts';
-import { enroll } from './reviewer-keys.ts';
+import { enroll, enrollment } from './reviewer-keys.ts';
 
 export const capabilities: Record<Service, Role[]> = {
   control: [
@@ -23,7 +23,7 @@ export const capabilities: Record<Service, Role[]> = {
   detector: ['detector', 'journal'],
 };
 const dedicated: readonly Role[] = ['proposer', 'analyst', 'otel', 'wazuh', 'release', 'registrar'];
-export function localConfig(dir = resolve('.guard'), ephemeral = false): Config {
+export function localConfig(dir = resolve('.guard'), ephemeral = false, witnessDir = dir): Config {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const path = join(dir, 'tokens.json');
   if (!existsSync(path)) {
@@ -48,9 +48,20 @@ export function localConfig(dir = resolve('.guard'), ephemeral = false): Config 
     new Set(roles.map((k) => tokens[k])).size !== roles.length
   )
     throw Error('Invalid or reused role token');
+  const pin = join(dir, 'enrollment.json');
+  const first = !existsSync(pin);
+  const reviewKeys = enroll(dir, first);
+  mkdirSync(witnessDir, { recursive: true, mode: 0o700 });
+  const witnessKey = enrollment(join(witnessDir, 'witness.pem'), first);
+  if (Object.values(reviewKeys).includes(witnessKey))
+    throw Error('Witness must use an independent key');
+  const expected = JSON.stringify({ reviewKeys, witnessKey });
+  if (first) writeFileSync(pin, expected, { flag: 'wx', mode: 0o600 });
+  if (readFileSync(pin, 'utf8') !== expected) throw Error('Signing key enrollment drift');
   return {
     dir,
-    reviewKeys: enroll(dir),
+    reviewKeys,
+    witnessKey,
     ports: ephemeral
       ? { gateway: 0, ledger: 0, control: 0 }
       : { gateway: 8411, ledger: 8412, control: 8410 },

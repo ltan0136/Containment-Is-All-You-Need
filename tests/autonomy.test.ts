@@ -81,7 +81,10 @@ test('only opt-in scopes accept independently verifiable temporary pressure limi
   await peer.core();
   assert.equal((await peer.sensitive()).status, 200);
   const target = { id: randomUUID(), scope: name, action: 'export_members' };
-  assert.equal((await call(c, 'gateway', 'executor', '/v1/holds', target)).status, 200);
+  assert.equal(
+    (await call(c, 'gateway', 'executor', '/v1/holds', { ...target, ref: 'sale' })).status,
+    200,
+  );
   assert.deepEqual((await post(c, 1)).data, { error: 'scoped_hold' });
   assert.deepEqual((await propose({ ...p, id: randomUUID(), observedAt: Date.now() })).data, {
     error: 'already_held',

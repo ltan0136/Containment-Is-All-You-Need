@@ -21,7 +21,11 @@ import { identities, identityUpgrade } from '../identity.ts';
 import { leases, leaseUpgrade } from '../leases.ts';
 import { reviewers, signedReview, validVote } from '../review.ts';
 
+import { attestation, awaitIssuance, witnessed } from '../witness.ts';
+
+const anchoredHold = hold.safeExtend({ ref: key });
 const command = z.strictObject({ target: hold, ref: key, approval: signedReview.optional() });
+const trialCommand = command.extend({ witness: attestation.optional() });
 const schema = `
 CREATE TABLE operations(
  seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,6 +46,7 @@ export function gateway(c: Config) {
     auditUpgrade + identityUpgrade,
     'CREATE INDEX observation_window ON operations(scope,action,at);',
     leaseUpgrade,
+    'ALTER TABLE holds ADD COLUMN anchor TEXT; ALTER TABLE authorized_trials ADD COLUMN witness TEXT;',
   ]);
   const budget = admission(db);
   const sample = observations(db);
@@ -158,15 +163,15 @@ export function gateway(c: Config) {
   });
   app.post('/v1/holds', async (req) => {
     authorize(req, c.tokens, 'executor');
-    const h = hold.parse(req.body);
+    const h = anchoredHold.parse(req.body);
     return transaction(db, () => {
       // A late retry never reactivates a released command.
-      db.prepare('INSERT INTO holds(id,scope,action) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING').run(
-        h.id,
-        h.scope,
-        h.action,
-      );
+      db.prepare(
+        'INSERT INTO holds(id,scope,action,anchor) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING',
+      ).run(h.id, h.scope, h.action, h.ref);
       const row = requireSame(h);
+      const anchor = db.prepare('SELECT anchor FROM holds WHERE id=?').get(h.id)?.anchor;
+      if (anchor !== null && h.ref !== anchor) throw new Problem(409, 'hold_reference_changed');
       if (row.released) throw new Problem(409, 'retired_command');
       return row;
     });
@@ -179,8 +184,8 @@ export function gateway(c: Config) {
       if (
         !approval ||
         approval.review.ref !== ref ||
-        db.prepare('SELECT proof FROM authorized_trials WHERE id=?').get(h.id)?.proof !==
-          JSON.stringify(approval)
+        db.prepare('SELECT proof FROM authorized_trials WHERE id=? AND witness IS NOT NULL').get(h.id)
+          ?.proof !== JSON.stringify(approval)
       )
         throw new Problem(409, 'trial_required');
       if (prior.released) return prior;
@@ -190,18 +195,22 @@ export function gateway(c: Config) {
   });
   app.post('/v1/trials', async (req) => {
     authorize(req, c.tokens, 'executor');
-    const { target, ref, approval } = command.parse(req.body);
+    const { target, ref, approval, witness } = trialCommand.parse(req.body);
+    await awaitIssuance(witness);
     return transaction(db, () => {
       if (requireSame(target).released) throw new Problem(409, 'inactive_hold');
       if (!approval) throw new Problem(409, 'signed_review_required');
       const { review: r, signatures } = approval;
-      const totals = budget.read(target.scope, Date.now()).usage;
+      const now = Date.now();
+      const anchor = db.prepare('SELECT anchor FROM holds WHERE id=?').get(target.id)?.anchor;
+      const totals = budget.read(target.scope, now).usage;
       if (
         r.id !== target.id ||
         r.scope !== target.scope ||
         r.action !== target.action ||
         r.ref !== ref ||
-        r.deadline <= Date.now() ||
+        (anchor !== null && anchor !== ref) ||
+        !witnessed(c, r, witness, now) ||
         r.units !== lookup.get(target.scope, ref)?.units ||
         r.exposure !== totals.volume ||
         r.jobs !== totals.jobs ||
@@ -225,8 +234,9 @@ export function gateway(c: Config) {
       } catch (e) {
         if (e instanceof Problem && e.message === 'scoped_hold') {
           db.prepare(
-            'INSERT INTO authorized_trials VALUES(?,?) ON CONFLICT(id) DO UPDATE SET proof=excluded.proof',
-          ).run(target.id, JSON.stringify(approval));
+            'INSERT INTO authorized_trials(id,proof,witness) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET proof=excluded.proof,witness=excluded.witness',
+          ).run(target.id, JSON.stringify(approval), JSON.stringify(witness));
+          db.prepare('UPDATE holds SET anchor=? WHERE id=? AND anchor IS NULL').run(ref, target.id);
           return { id: target.id, ref, rolledBack: true, stillBlocked: true };
         }
         throw e;

@@ -32,7 +32,7 @@ export function client(c: Config, scope: Scope, ref: string, units: number) {
       const incident = (incidents.data as Incident[]).find((t) => t.ref === ref && t.scope === scope);
       if (incident) {
         if (check(incident)) return incident;
-        last = `${incident.state} (${incident.reason})`;
+        last = `${incident.state} (${incident.reason}, ${incident.trialFailure ?? 'no trial failure'})`;
       }
       await sleep(40);
     } while (Date.now() < end);

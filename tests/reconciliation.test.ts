@@ -123,7 +123,7 @@ test('a conflicting ticket on a restored ledger stops release even after both vo
   const restored = fixture();
   await lab.stop('ledger');
   try {
-    await lab.start('ledger', { ...c, dir: restored.c.dir });
+    await lab.start('ledger', { ...c, dir: restored.c.dir, witnessKey: restored.c.witnessKey });
     assert.equal((await t.record(9600)).status, 200);
     assert.equal((await post({ ...ticket, delta: 150 })).status, 200);
     await approveBoth(c, ready);

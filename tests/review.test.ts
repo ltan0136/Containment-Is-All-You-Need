@@ -59,12 +59,14 @@ test('gateway independently checks both reviewers, expiry, anchor and measured i
   const facts = x.review;
   assert.ok(facts);
   const target = { id: x.id, scope: x.scope, action: x.action };
+  const witness = (await call(c, 'ledger', 'receipt_reader', '/v1/attestations', facts)).data;
   const trial = async (review: typeof facts, mix = false) => {
     const security = signReview(c.dir, 'security', review);
     const owner = mix ? security : signReview(c.dir, 'owner', review);
     return call(c, 'gateway', 'executor', '/v1/trials', {
       target,
       ref: x.ref,
+      witness,
       approval: { review, signatures: { security, owner } },
     });
   };

@@ -113,6 +113,8 @@ Run `npm run check` for type checks, lint and integration tests. The reviewed Wa
 
 Use `npm run compare` for a [matched replay of single and cooperating decision agents](docs/agent-comparison.md). Results include false interventions, missed risky work and committed effects.
 
+Starting with gateway schema v7, [independent ledger confirmation](docs/witness.md) binds every new recovery trial to the enrolled peer and original business reference.
+
 ## Scope
 
 The [telemetry integration](docs/telemetry.md) combines a Wazuh agent and manager with an OpenTelemetry Collector on internal networks. Its isolated synthetic exercise is separate from the default local stack.

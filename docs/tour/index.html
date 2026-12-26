@@ -38,7 +38,10 @@
   <section id="scenario" class="panel">
     <div class="kicker">01 <em>/</em> <span data-i="scenes">业务场景</span></div>
     <h2 data-i="sceneHead">只暂停受影响的动作</h2>
-    <div id="domains" class="groups" role="group" aria-label="Business scenario"></div>
+    <div class="sceneLinks">
+      <div id="domains" class="groups" role="group" aria-label="Business scenario"></div>
+      <a href="#warehouse" data-i="warehouseLink">仓储快递 ↓</a>
+    </div>
     <div class="comparison" aria-live="polite" aria-atomic="true">
       <div class="example">
         <span class="mono" id="scope"></span>
@@ -58,8 +61,35 @@
     <p class="note" id="method"></p>
     <div class="stats" id="stats"></div>
   </section>
+  <section class="panel" id="delivery">
+    <div class="kicker">02 <em>/</em> <span data-i="proof">银行与社交媒体</span></div>
+    <h2 data-i="deliveryHead">提交之后，谁收到了？</h2>
+    <p class="lead" data-i="deliveryDetail"></p>
+    <div class="paired">
+      <section><h3 data-i="byCount">按总量核对</h3><p id="byCount"></p></section>
+      <section><h3 data-i="byProof">逐笔核对版本和收件人</h3><p id="byProof"></p></section>
+    </div>
+    <div id="receipts"></div>
+    <p class="note" id="jobsOnly"></p>
+  </section>
+  <section class="panel" id="warehouse">
+    <div class="kicker">03 <em>/</em> <span data-i="warehouse">仓储快递</span></div>
+    <h2 data-i="parcelHead">断线后，包裹去了哪里？</h2>
+    <p class="lead" data-i="parcelDetail"></p>
+    <img class="art" src="warehouse.jpg" alt="仓库收货，出库暂停，另一条线路签收快递。" data-alt="depotArt" width="2172" height="724">
+    <div class="groups" id="steps" role="group" aria-label="Custody timeline">
+      <button type="button" data-step="start" data-i="stepStart" aria-pressed="true">1 · 网关重启</button>
+      <button type="button" data-step="scans" data-i="stepScans" aria-pressed="false">2 · 核对回执</button>
+      <button type="button" data-step="final" data-i="stepFinal" aria-pressed="false">3 · 分仓恢复</button>
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+      <p id="stageText"></p>
+      <div id="balance"></div>
+    </div>
+    <p class="note" id="stockNote"></p>
+  </section>
   <section id="design" class="panel">
-    <div class="kicker">02 <em>/</em> <span data-i="design">系统结构</span></div>
+    <div class="kicker">04 <em>/</em> <span data-i="design">系统结构</span></div>
     <h2 data-i="system">谁能限制，谁能恢复？</h2>
     <p class="lead" data-i="systemText"></p>
     <button type="button" class="diagram" id="diagramLink" aria-haspopup="dialog"><img src="architecture.zh-CN.svg" width="1200" height="664" id="diagram" alt="" data-alt="structure"></button>
@@ -72,7 +102,7 @@
     </div>
   </section>
   <section class="panel" id="capacity">
-    <div class="kicker">03 <em>/</em> <span data-i="trade">预留的代价</span></div>
+    <div class="kicker">05 <em>/</em> <span data-i="trade">预留的代价</span></div>
     <h2 data-i="costHead">一份额度，两种结果</h2>
     <p class="lead" data-i="reserve"></p>
     <div class="groups" id="modes" role="group" aria-label="Scheduled job arrival">
@@ -86,7 +116,7 @@
     <p class="note" id="conditions"></p>
   </section>
   <section class="panel" id="run">
-    <div class="kicker">04 <em>/</em> <span data-i="run">复现实验</span></div>
+    <div class="kicker">06 <em>/</em> <span data-i="run">复现实验</span></div>
     <h2 data-i="inspect">从一次本地实验开始</h2>
     <p class="lead" data-i="setup"></p>
     <div class="commands" id="commands"></div>

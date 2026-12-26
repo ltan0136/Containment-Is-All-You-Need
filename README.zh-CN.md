@@ -6,7 +6,7 @@
 
 ![门店和银行通过业务网关处理请求。绿色通道继续营业，橙色支路暂停外发。](docs/tour/continuity.jpg)
 
-[四类场景导览](docs/tour/README.md) · [系统架构](docs/architecture.md) · [查看恢复演习](docs/restore.md)
+[五类场景导览](docs/tour/README.md) · [系统架构](docs/architecture.md) · [查看恢复演习](docs/restore.md)
 
 网关在业务写入前核对身份、额度和暂停状态。模型只能申请短时收紧额度，默认关闭。恢复需要网关记录、独立账本、双人签名、可回滚的试运行和状态回读。所有业务数据均为合成数据，实验使用真实的 HTTP、进程、SQLite 和容器。请勿接入生产系统或客户资料。
 
@@ -16,7 +16,7 @@
 
 ### 无需启动服务即可浏览
 
-下载项目后直接打开[交互导览](docs/tour/index.html)。可切换银行、社交、零售和支付场景，比较固定规则推算与网关实测，也能查看预留闲置的代价。运行 `npm run tour` 可生成单文件 `reports/containment-tour.html`，离线打开即可，无需令牌。
+下载项目后直接打开[交互导览](docs/tour/index.html)。在银行、社交、零售和支付场景比较固定规则推算与网关实测，核对外发回执，跟踪两个仓点的包裹去向，还能查看预留闲置的代价。运行 `npm run tour` 可生成单文件 `reports/containment-tour.html`，离线打开即可，无需令牌。
 
 ## 先跑一组完整验收
 
@@ -82,7 +82,7 @@ npm run restore-drill
 
 ## 查看业务与事件
 
-![合成场景下的只读工作台同时显示三处事件限制、一处接管，以及预留两份但尚未外发的银行报表](docs/tour/console.png)
+![只读工作台显示十个业务范围、两处事件限制、一处人工接管，以及外发签收不符和仓储交接争议](docs/tour/console.png)
 
 *营业目标、当前限制和已提交用量分开显示。账本在线只表示进程可访问。*
 

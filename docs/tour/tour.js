@@ -1,5 +1,35 @@
 const data = globalThis.labResults;
 const labels = {
+  proof: ['银行与社交媒体', 'Banking and social media'],
+  deliveryHead: ['提交之后，谁收到了？', 'What arrived after the gateway committed?'],
+  deliveryDetail: [
+    '同一组请求包含报表改版、收件人被替换、用户退订和帖文更改。两种方式都继续生成报表和发布内容。再看外发记录与最终回执是否一致。',
+    'The same trace includes a revised report, a recipient swap, a withdrawal and an edited post. Both runs keep creating statements and posts. Compare outbound jobs with the final receipts.',
+  ],
+  byCount: ['按总量核对', 'Check totals'],
+  byProof: ['逐笔核对版本和收件人', 'Check versions and recipients'],
+  warehouseLink: ['仓储快递 ↓', 'Logistics ↓'],
+  warehouse: ['仓储快递', 'Warehouse and express delivery'],
+  parcelHead: ['断线后，包裹去了哪里？', 'Where did the parcels go during the outage?'],
+  parcelDetail: [
+    '快递员和收件人在网关停机期间分别记录揽收与签收。切换三个时点，核对两个仓点的累计入库和包裹去向。',
+    'While the gateway was offline, couriers and recipients recorded separate handoffs. Choose a checkpoint and reconcile incoming stock with every parcel at both depots.',
+  ],
+  depotArt: [
+    '仓库继续收货，一批包裹在闸门前等待，另一条线路完成送达。',
+    'Receiving continues while one batch waits at the gate and another parcel reaches its recipient.',
+  ],
+  stepStart: ['1 · 网关重启', '1 · Restart'],
+  stepScans: ['2 · 核对回执', '2 · Reconcile'],
+  stepFinal: ['3 · 分仓恢复', '3 · Resume'],
+  onHand: ['在库', 'On hand'],
+  staged: ['待揽收', 'Staged'],
+  transit: ['运输中', 'In transit'],
+  delivered: ['已签收', 'Delivered'],
+  disputed: ['交接争议', 'Disputed'],
+  confirmed: ['回执一致', 'Confirmed'],
+  conflict: ['回执冲突', 'Conflicting'],
+  held: ['后续暂停', 'Follow-up held'],
   close: ['关闭', 'Close'],
   skip: ['跳到正文', 'Skip to content'],
   scenes: ['业务场景', 'Scenarios'],
@@ -123,12 +153,23 @@ const commands = [
     '重放有预留和无预留的 16 组请求',
     'Compare 16 pairs with and without reservations',
   ],
+  [
+    'npm run delivery-drill',
+    '核对银行和社交外发的最终回执',
+    'Reconcile final receipts for reports and posts',
+  ],
+  [
+    'npm run logistics-drill',
+    '恢复两个仓点，检查三次库存记录',
+    'Restore both depots and inspect three stock balances per site',
+  ],
   ['npm run check', '运行类型检查、静态检查和自动化测试', 'Run type checks, lint and tests'],
 ];
 const $ = (id) => document.getElementById(id);
 let language = new URLSearchParams(location.search).get('lang') === 'en' ? 1 : 0;
 let current = 'export_report';
 let mode = 'pressure';
+let step = 'start';
 const pick = (pair) => pair[language];
 const text = (zh, en) => pick([zh, en]);
 const format = (value) => value.toLocaleString(text('zh-CN', 'en-US'));
@@ -235,6 +276,97 @@ function showCosts() {
     ),
   );
 }
+// Each bar has a matching list. Counts and statuses stay readable without color.
+function breakdown(root, counts, fields, total) {
+  const bar = element('div');
+  bar.className = 'segments';
+  bar.setAttribute('aria-hidden', 'true');
+  const values = element('ul');
+  values.className = 'counts';
+  for (const key of fields) {
+    const value = counts[key];
+    const segment = element('span');
+    segment.className = key;
+    segment.style.width = `${(100 * value) / total}%`;
+    bar.append(segment);
+    const label = element('li');
+    const marker = element('i');
+    marker.className = key;
+    marker.setAttribute('aria-hidden', 'true');
+    label.append(marker, element('span', pick(labels[key])), element('strong', format(value)));
+    values.append(label);
+  }
+  root.append(bar, values);
+}
+function showReceipts() {
+  const r = data.delivery;
+  set(
+    'byCount',
+    text(
+      `提交了 ${r.aggregate} 笔正常外发和 ${r.disputed} 笔有争议的外发。缺少逐笔签收记录，无法确认送达对象。`,
+      `Committed ${r.aggregate} normal and ${r.disputed} disputed jobs. No per-job receipts were available to verify who received them.`,
+    ),
+  );
+  set(
+    'byProof',
+    text(
+      `拦住 ${r.disputed} 笔有争议的外发。另有 ${r.offered} 笔正常请求，网关提交了 ${r.verified} 笔，只有 ${r.confirmed} 笔的最终回执一致。`,
+      `Blocked all ${r.disputed} disputed jobs and committed ${r.verified} of ${r.offered} normal requests. The bar covers all normal requests.`,
+    ),
+  );
+  $('receipts').replaceChildren(
+    element(
+      'h3',
+      text(
+        `逐笔核验下的 ${r.offered} 笔正常请求`,
+        `The ${r.offered} normal requests with verification`,
+      ),
+    ),
+  );
+  breakdown($('receipts'), r, ['confirmed', 'conflict', 'held'], r.offered);
+  set(
+    'jobsOnly',
+    text(
+      `两组各完成 ${r.core} 笔核心请求。回执冲突的外发已经提交，无法撤回。这里只数任务，报表份数和触达人数分别计量。`,
+      `Each run served ${r.core} core requests. A conflicting receipt follows a commit and cannot undo it. Counts are jobs. Copies and recipients are measured separately.`,
+    ),
+  );
+}
+function showStock() {
+  const d = data.logistics;
+  for (const b of $('steps').children) b.setAttribute('aria-pressed', String(b.dataset.step === step));
+  const [left, right] = d.sites;
+  const story = {
+    start: text(
+      `网关恢复后，${d.staged} 件包裹仍在等待揽收确认。重试两笔出库请求，重复扣货 ${d.duplicateDebits} 件。`,
+      `After restart, ${d.staged} parcels still await pickup evidence. Retrying both requests caused ${d.duplicateDebits} duplicate debits.`,
+    ),
+    scans: text(
+      `L01 有 ${left.scans.disputed} 件的签收目的地与清单不符，暂停新出库。L02 核对了 ${right.scans.delivered} 件的揽收和签收记录。`,
+      `L01 paused new dispatches after a destination mismatch on ${left.scans.disputed} parcels. L02 matched pickup and delivery records for ${right.scans.delivered} parcels.`,
+    ),
+    final: text(
+      `两个仓点继续收货。L02 经独立复核恢复出库，累计送达 ${right.final.delivered} 件。L01 的 ${left.final.disputed} 件争议包裹仍未回到库存。`,
+      `Both depots kept receiving stock. L02 resumed dispatch after a separate review and delivered ${right.final.delivered} parcels in total. L01 kept ${left.final.disputed} disputed parcels out of stock.`,
+    ),
+  };
+  set('stageText', story[step]);
+  $('balance').replaceChildren();
+  for (const row of d.sites) {
+    const box = element('section');
+    const stock = row[step];
+    box.append(element('h3', `${row.name}  ·  ${text('累计入库', 'Received')} ${stock.received}`));
+    breakdown(box, stock, ['onHand', 'staged', 'transit', 'delivered', 'disputed'], stock.received);
+    $('balance').append(box);
+  }
+  set(
+    'stockNote',
+    text(
+      `每条横条代表该时点的累计入库量。两仓共补记 ${d.queued} 笔暂存收货，另完成 ${d.online} 笔在线收货。这是独立的合成快递演习。`,
+      `Each bar represents all stock received at that checkpoint. Both sites together reconciled ${d.queued} queued receipts and served ${d.online} online receipts in this separate synthetic drill.`,
+    ),
+  );
+}
 function render() {
   document.documentElement.lang = text('zh-CN', 'en');
   document.title = `Containment Is All You Need · ${text('实验导览', 'Lab guide')}`;
@@ -244,6 +376,7 @@ function render() {
   $('language').lang = text('en', 'zh-CN');
   $('diagramLink').setAttribute('aria-label', text('放大系统结构图', 'Enlarge architecture diagram'));
   $('domains').setAttribute('aria-label', text('切换业务场景', 'Business scenario'));
+  $('steps').setAttribute('aria-label', text('切换仓库对账时点', 'Custody timeline'));
   $('modes').setAttribute('aria-label', text('切换预留任务的到达情况', 'Scheduled job arrival'));
   document.querySelector('nav').setAttribute('aria-label', text('目录', 'Sections'));
   $('diagram').src = $('large').src = text('architecture.zh-CN.svg', 'architecture.svg');
@@ -289,6 +422,8 @@ function render() {
     $('commands').append(line);
   }
   showScene();
+  showReceipts();
+  showStock();
   showCosts();
 }
 $('diagramLink').addEventListener('click', () => $('zoom').showModal());
@@ -297,6 +432,11 @@ $('language').addEventListener('click', () => {
   language = 1 - language;
   render();
 });
+for (const b of $('steps').children)
+  b.addEventListener('click', () => {
+    step = b.dataset.step;
+    showStock();
+  });
 for (const button of $('modes').children)
   button.addEventListener('click', () => {
     mode = button.dataset.mode;

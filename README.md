@@ -107,6 +107,8 @@ Run `npm run check` for type checks, lint and integration tests. The reviewed Wa
 
 ## Scope
 
+The [telemetry integration](docs/telemetry.md) combines a Wazuh agent and manager with an OpenTelemetry Collector on internal networks. Its isolated synthetic exercise is separate from the default local stack.
+
 The implementation uses one journal rule, a limited Wazuh JSON adapter and four domain profiles. Each reference has one original observation and a financial recheck can use one additional ticket. Services share one OS account. The lab tests process failure, retries and scoped release under those assumptions. It is unsuitable for production traffic, regulated data or delegated administrative access. See [SECURITY.md](SECURITY.md) before adapting it.
 
 No license for the original project code has been selected in this snapshot. Third-party attribution is in [NOTICE](NOTICE).

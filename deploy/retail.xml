@@ -1,0 +1,7 @@
+<group name="local,retail,">
+  <rule id="120101" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="event_type">^member_export_review$</field>
+    <description>Outlet requests review of member export</description>
+  </rule>
+</group>

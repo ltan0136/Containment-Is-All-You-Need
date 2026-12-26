@@ -9,6 +9,7 @@ import { enroll } from './reviewer-keys.ts';
 export const capabilities: Record<Service, Role[]> = {
   control: [
     'wazuh',
+    'otel',
     'receipt_reader',
     'detector',
     'executor',
@@ -27,7 +28,9 @@ export function localConfig(dir = resolve('.guard'), ephemeral = false): Config 
   if (!existsSync(path)) {
     const data = Object.fromEntries(
       roles
-        .filter((role) => role !== 'wazuh' && role !== 'release' && role !== 'registrar')
+        .filter(
+          (role) => role !== 'otel' && role !== 'wazuh' && role !== 'release' && role !== 'registrar',
+        )
         .map((role) => [role, randomBytes(32).toString('hex')]),
     );
     writeFileSync(path, JSON.stringify(data, null, 2), { flag: 'wx', mode: 0o600 });
@@ -35,7 +38,7 @@ export function localConfig(dir = resolve('.guard'), ephemeral = false): Config 
   const tokens: Tokens = JSON.parse(readFileSync(path, 'utf8'));
   // A separate file lets the connector run without access to the application's other roles.
   // Preserve existing enrollments when adding a new capability.
-  for (const role of ['wazuh', 'release', 'registrar'] as const) {
+  for (const role of ['otel', 'wazuh', 'release', 'registrar'] as const) {
     const path = join(dir, `${role}.token`);
     if (!existsSync(path))
       writeFileSync(path, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 });

@@ -42,6 +42,7 @@ const events = {
 };
 const names = {
   wazuh: '外部告警',
+  otel: '遥测日志',
   detector: '检测器',
   security: '安全复核',
   owner: '业务复核',
@@ -147,6 +148,7 @@ function drawDetail(record) {
     );
   }
   if (x.alertId.startsWith('wz-')) meta.append(el('code', '来源　Wazuh 格式告警'));
+  if (x.alertId.startsWith('ot-')) meta.append(el('code', '来源　OpenTelemetry 日志'));
   const heading = el('div', undefined, 'heading');
   const save = el('button', '导出记录 ↓', 'export');
   save.type = 'button';

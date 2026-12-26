@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { capabilities, localConfig } from '../src/cluster.ts';
 
 const root = resolve('.guard/compose');
@@ -13,8 +14,18 @@ function provision(name: string, data: object) {
   const path = join(dir, 'config.json');
   const value = JSON.stringify(data);
   if (existsSync(path)) {
-    if (readFileSync(path, 'utf8') !== value)
+    const previous = JSON.parse(readFileSync(path, 'utf8'));
+    const next = JSON.parse(value);
+    if (isDeepStrictEqual(previous, next)) return;
+    // Add newly enrolled roles only. Refuse any change to an existing value.
+    if (
+      !previous.tokens ||
+      !isDeepStrictEqual({ ...next, tokens: { ...next.tokens, ...previous.tokens } }, next) ||
+      !isDeepStrictEqual({ ...previous, tokens: next.tokens }, next)
+    )
       throw Error(`Credential drift for ${name}. Stop and reconcile enrollment first.`);
+    writeFileSync(`${path}.new`, value, { flag: 'wx', mode: 0o600 });
+    renameSync(`${path}.new`, path);
   } else writeFileSync(path, value, { flag: 'wx', mode: 0o600 });
 }
 for (const [service, roles] of Object.entries(capabilities)) {
@@ -22,6 +33,12 @@ for (const [service, roles] of Object.entries(capabilities)) {
   provision(service, { ...c, dir: '/state', network: 'compose', tokens });
 }
 provision('operator', { ...c, dir: '/operator', network: 'compose' });
+provision('bridge', { ...c, dir: '/state', network: 'compose', tokens: { wazuh: c.tokens.wazuh } });
+const env = join(root, 'collector.env');
+const content = `GUARD_OTLP=${c.tokens.otel}\n`;
+if (!existsSync(env)) writeFileSync(env, content, { flag: 'wx', mode: 0o600 });
+if (readFileSync(env, 'utf8') !== content) throw Error('Collector credential drift');
+writeFileSync(join(root, 'outlet.ndjson'), '', { flag: 'a', mode: 0o644 });
 const secret = () => randomBytes(32).toString('hex');
 const path = join(operator, 'shop.json');
 if (!existsSync(path))

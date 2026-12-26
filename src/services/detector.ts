@@ -1,6 +1,6 @@
 import { type Alert, type Config, journal, scopes } from '../contracts.ts';
 import { database, transaction } from '../db.ts';
-import { call, schedule } from '../http.ts';
+import { call, PeerTimeout, schedule } from '../http.ts';
 
 export const WINDOW_MS = 15_000;
 export const THRESHOLD = 3;
@@ -69,8 +69,11 @@ export function detector(c: Config) {
   const cancel = schedule(c.interval, async () => {
     const settled = await Promise.allSettled([poll(), deliver()]);
     const error = settled.some((x) => x.status === 'rejected');
-    if (error !== failing)
-      console.error(error ? 'detector: retrying unavailable peer' : 'detector: connected');
+    if (error !== failing) {
+      const timeout = settled.find((r) => r.status === 'rejected' && r.reason instanceof PeerTimeout);
+      const detail = timeout?.status === 'rejected' ? ` (${timeout.reason.message})` : '';
+      console.error(error ? `detector: retrying unavailable peer${detail}` : 'detector: connected');
+    }
     failing = error;
   });
   return () => {

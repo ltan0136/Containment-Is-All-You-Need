@@ -3,8 +3,9 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { budgetSnapshot } from '../src/assets.ts';
 import type { Config } from '../src/contracts.ts';
-import { call, origin } from '../src/http.ts';
+import { call, origin, PeerTimeout } from '../src/http.ts';
 import { approveBoth, client, vote } from '../tools/client.ts';
 import { detail, fixture } from './stack.ts';
 
@@ -14,7 +15,9 @@ let discardHold = false;
 let discardRelease = false;
 let failTrial = false;
 let dropped = 0;
-// Test-only intermediary on the controller → gateway link. Dropped replies follow committed writes.
+let stallReply: 'headers' | 'body' | undefined;
+let stalled = 0;
+// Test-only gateway link for the controller and the refund client. Dropped write replies follow commits.
 const proxy = createServer(async (req, res) => {
   try {
     const body: Buffer[] = [];
@@ -33,6 +36,19 @@ const proxy = createServer(async (req, res) => {
       signal: AbortSignal.timeout(1200),
     });
     const data = await response.text();
+    if (
+      stallReply &&
+      (path === '/v1/operations' || path === '/v1/budgets/merchant-M42') &&
+      response.status === 200
+    ) {
+      stalled++;
+      if (stallReply === 'body') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.write(data.slice(0, 1));
+      }
+      // The client deadline closes this connection. The gateway has already committed.
+      return;
+    }
     if (
       response.status === 200 &&
       ((discardHold && path === '/v1/holds') || (discardRelease && path === '/v1/releases'))
@@ -165,4 +181,56 @@ test('expired reviews cannot be replayed after a fresh evidence check', async ()
   assert.deepEqual(renewed.approvals, []);
   assert.equal((await vote(c, x, 'security')).status, 409);
   assert.equal((await t.sensitive()).status, 423);
+});
+
+test('a deadline before headers or during a refund reply never implies a denied write', async () => {
+  const scope = 'merchant-M42';
+  const read = async () => {
+    const r = await call(c, 'gateway', 'executor', `/v1/budgets/${scope}`);
+    assert.equal(r.status, 200);
+    const budget = budgetSnapshot(scope, r.data);
+    assert.ok(budget);
+    return { jobs: budget.usage.jobs, volume: budget.usage.volume };
+  };
+  const expected = await read();
+  for (const phase of ['headers', 'body'] as const) {
+    const ref = `bill-${phase}`;
+    const key = `refund-${phase}`;
+    const units = 2250;
+    const target = client(c, scope, ref, units);
+    assert.equal((await target.core()).status, 200);
+    const prior = stalled;
+    stallReply = phase;
+    try {
+      const check = (method: 'GET' | 'POST') => (e: unknown) => {
+        assert.ok(e instanceof PeerTimeout);
+        assert.equal(e.phase, phase);
+        const outcome = method === 'GET' ? 'unavailable' : 'unknown';
+        assert.equal(e.outcome, outcome);
+        assert.equal(
+          e.message,
+          `gateway ${method} timed out after ${c.timeout} ms waiting for ${phase}. Outcome ${outcome}.`,
+        );
+        return true;
+      };
+      await Promise.all([
+        assert.rejects(client(viaProxy, scope, ref, units).sensitive(key), check('POST')),
+        assert.rejects(call(viaProxy, 'gateway', 'executor', `/v1/budgets/${scope}`), check('GET')),
+      ]);
+    } finally {
+      stallReply = undefined;
+    }
+    assert.equal(stalled, prior + 2);
+    expected.jobs++;
+    expected.volume += units;
+    assert.deepEqual(await read(), expected);
+    await lab.stop('gateway');
+    await lab.start('gateway');
+    assert.deepEqual(await read(), expected);
+    const retry = await target.sensitive(key);
+    assert.equal(retry.status, 200);
+    assert.equal((retry.data as { replayed: boolean }).replayed, true);
+    assert.equal((await client(c, scope, 'changed', units).sensitive(key)).status, 409);
+    assert.deepEqual(await read(), expected);
+  }
 });

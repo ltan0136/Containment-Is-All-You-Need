@@ -65,6 +65,20 @@ export function server(service?: Peer | 'shop') {
 export function origin(config: Pick<Config, 'network' | 'ports'>, peer: Peer) {
   return `http://${config.network === 'compose' ? peer : '127.0.0.1'}:${config.ports[peer]}`;
 }
+// No URL, request body, IDs or credentials belong in a peer error. A timed-out write
+// may already be durable. Only the caller knows how to reconcile that operation.
+export class PeerTimeout extends Error {
+  readonly phase: 'headers' | 'body';
+  readonly outcome: 'unknown' | 'unavailable';
+  constructor(peer: Peer, method: 'GET' | 'POST', phase: 'headers' | 'body', ms: number) {
+    const outcome = method === 'POST' ? 'unknown' : 'unavailable';
+    super(`${peer} ${method} timed out after ${ms} ms waiting for ${phase}. Outcome ${outcome}.`);
+    this.name = 'TimeoutError';
+    this.phase = phase;
+    this.outcome = outcome;
+  }
+}
+
 export async function call(
   config: Pick<Config, 'network' | 'ports' | 'tokens' | 'timeout'>,
   peer: Peer,
@@ -74,18 +88,31 @@ export async function call(
 ) {
   const token = config.tokens[role];
   if (!token) throw Error('Missing capability');
-  const r = await fetch(origin(config, peer) + path, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers: {
-      authorization: `Bearer ${token}`,
-      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(config.timeout),
-    redirect: 'error',
-  });
-  const data: unknown = await r.json();
-  return { status: r.status, data };
+  const method = body === undefined ? 'GET' : 'POST';
+  const signal = AbortSignal.timeout(config.timeout);
+  let phase: 'headers' | 'body' = 'headers';
+  try {
+    const r = await fetch(origin(config, peer) + path, {
+      method,
+      headers: {
+        authorization: `Bearer ${token}`,
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+      redirect: 'error',
+    });
+    phase = 'body';
+    const data: unknown = await r.json();
+    return { status: r.status, data };
+  } catch (error) {
+    if (
+      signal.aborted &&
+      (error === signal.reason || (error instanceof DOMException && error.name === 'AbortError'))
+    )
+      throw new PeerTimeout(peer, method, phase, config.timeout);
+    throw error;
+  }
 }
 export function schedule(ms: number, tick: () => Promise<void>) {
   let running = false;

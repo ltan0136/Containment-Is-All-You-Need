@@ -6,7 +6,7 @@ No log text, source name, prompt, URL, customer identifier, request key or raw r
 
 ## Model card
 
-Gateway schema v5 adds a scope/action/time index without changing historical effects. The query counts each committed effect once, including any legitimate usage. A deadline or quota rejection creates no row. The data show demand that was served, so they systematically understate attempted activity after restrictions begin.
+Gateway schema v5 adds a scope/action/time index without changing historical effects. The query counts each committed effect once, including any legitimate usage. A gateway refusal before commit, such as a quota rejection, creates no effect row. A [client deadline](verification.md) can expire after a commit and does not remove it. The data show demand that was served, so they systematically understate attempted activity after restrictions begin.
 
 The [random forest implementation](https://github.com/mljs/random-forest) trains on 288 synthetic episodes at startup with 31 trees, depth capped at seven and a fixed seed. Inputs describe pressure relative to the current limits, reference concentration, recent change and core traffic. Outputs are a fraction of tree votes, **not calibrated probabilities**. A score of at least 0.8 flags the observation for review. An empty current window is idle. No signing key or customer dataset is required.
 

@@ -1,0 +1,35 @@
+{
+  "name": "boundary-guard",
+  "version": "0.2.0",
+  "description": "A policy-driven containment and evidence-gated recovery lab for business services",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.14.0 <25"
+  },
+  "scripts": {
+    "start": "node src/start.ts",
+    "demo": "node tools/demo.ts",
+    "test": "node --test --test-concurrency=1 tests/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "policy:build": "node tools/policy.ts build",
+    "policy:verify": "node tools/policy.ts verify",
+    "operator": "node tools/operator.ts",
+    "example": "node tools/operator.ts example",
+    "continuity": "node tools/continuity.ts"
+  },
+  "dependencies": {
+    "@open-policy-agent/opa-wasm": "1.10.0",
+    "fastify": "5.12.10",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  },
+  "license": "UNLICENSED"
+}

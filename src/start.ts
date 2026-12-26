@@ -1,0 +1,23 @@
+import { cluster, localConfig } from './cluster.ts';
+import { origin } from './http.ts';
+
+const config = localConfig();
+const lab = cluster(config, (name) =>
+  console.error(`${name} exited. Other services are still running. Restart the stack to recover.`),
+);
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, async () => {
+    await lab.shutdown();
+    process.exit(0);
+  });
+}
+try {
+  await lab.startAll();
+  console.log(`Boundary Guard | ${origin(config, 'control')}
+Open a second terminal and run npm run example
+Use npm run operator -- viewer for the local read-only token
+The state directory is .guard/ — keep it private. Ctrl+C to stop.`);
+} catch (e) {
+  await lab.shutdown();
+  throw e;
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boundary Guard · Incident console</title>
+<link rel="stylesheet" href="/app.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><svg width="32" height="34" viewBox="0 0 32 34" aria-hidden="true"><path d="M16 2 29 7V17Q28 25 16 32Q4 25 3 17V7Z" stroke="#6fddc0" stroke-width="2" fill="none"/><path d="M11 10H8V21H11M21 10H24V21H21M14 16H18" fill="none" stroke="#6fddc0" stroke-width="2"/></svg> Boundary Guard</div>
+<div class="controls"><span class="badge" id="connection">未连接</span><button type="button" id="signout" hidden>断开</button></div></div></header>
+<main class="wrap">
+<section id="login" class="card">
+<div class="eyebrow">LOCAL WORKSPACE　 /　 01</div>
+<h1>连接处置记录</h1>
+<p>这是本机只读工作台。请在项目目录中运行下列命令，用输出的观察员令牌连接。</p>
+<pre>npm run operator -- viewer</pre>
+<form id="connect">
+<label for="token">观察员令牌</label>
+<input id="token" type="password" required autocomplete="off" spellcheck="false">
+<button id="submit" type="submit">连接本机服务</button>
+</form>
+<p id="message" role="status"></p>
+</section>
+<section id="desk" hidden>
+<div class="title"><div><div class="eyebrow">INCIDENTS　/　READ ONLY</div><h1>事件与恢复</h1></div><div id="last" role="status"></div></div>
+<div id="totals"></div>
+<div class="layout">
+<section class="card list"><div class="heading"><h2>最近事件</h2><small>最新 100 条</small></div>
+<div id="items"></div></section>
+<section id="details" class="card"><h2>等待事件</h2><p>在另一终端运行 <code>npm run example</code>，生成本地业务请求。</p></section>
+</div>
+</section>
+<footer>Boundary Guard　/　0.2.0　·　独立进程与本机数据库　·　合成业务数据　·　仅供隔离环境使用</footer>
+</main>
+</body>
+</html>

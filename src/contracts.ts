@@ -1,0 +1,112 @@
+import { z } from 'zod';
+
+// The registry is deployment configuration. A signal cannot supply a new enforcement target.
+export const profiles = {
+  retail: { core: 'checkout', risk: 'export_members', unit: 'cents', rule: '120101' },
+  payments: { core: 'collect', risk: 'batch_refund', unit: 'cents', rule: '120102' },
+  social: { core: 'publish', risk: 'broadcast', unit: 'recipients', rule: '120103' },
+  bank: { core: 'statement', risk: 'export_report', unit: 'external_copies', rule: '120104' },
+} as const;
+export const scopes = {
+  'store-A17': profiles.retail,
+  'store-B03': profiles.retail,
+  'merchant-M21': profiles.payments,
+  'merchant-M42': profiles.payments,
+  'account-U08': profiles.social,
+  'account-U91': profiles.social,
+  'desk-F06': profiles.bank,
+  'desk-F11': profiles.bank,
+} as const;
+export const scope = z.enum(Object.keys(scopes) as [keyof typeof scopes, ...(keyof typeof scopes)[]]);
+export type Scope = z.infer<typeof scope>;
+export const key = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/);
+export const id = z.uuid();
+const count = z.number().int().min(0).max(1_000_000_000);
+const action = z.string().regex(/^[a-z_]{2,40}$/);
+const base = { scope, ref: key };
+export const receipt = z.strictObject({ ...base, units: count });
+export type Receipt = z.infer<typeof receipt>;
+export const operation = z
+  .strictObject({ ...base, action, requestId: key, units: count.optional() })
+  .refine((o) => {
+    const p = scopes[o.scope];
+    if (o.action === p.risk) return o.units === undefined;
+    return o.action === p.core && o.units !== undefined && (p.unit !== 'cents' || o.units > 0);
+  }, 'Unexpected action or units for this scope');
+export type Operation = z.infer<typeof operation>;
+export const hold = z
+  .strictObject({ id, scope, action })
+  .refine((x) => scopes[x.scope].risk === x.action);
+export type Hold = z.infer<typeof hold>;
+export const readback = z.strictObject({
+  id,
+  scope,
+  action,
+  released: z.boolean(),
+  remaining: z.number().int().nonnegative(),
+});
+export const alert = z.strictObject({
+  id: key,
+  rule: z.strictObject({ id: z.string().regex(/^\d{6}$/), level: z.number().int().min(0).max(16) }),
+  data: z.strictObject({ ...base, action }),
+});
+export type Alert = z.infer<typeof alert>;
+export const journal = z
+  .array(
+    z.strictObject({
+      ...base,
+      action,
+      seq: z.number().int().positive(),
+      at: z.number().int().positive(),
+    }),
+  )
+  .max(100);
+export const roles = [
+  'journal',
+  'receipt_reader',
+  'client',
+  'accounting',
+  'detector',
+  'executor',
+  'observer',
+  'security',
+  'owner',
+] as const;
+export type Role = (typeof roles)[number];
+export type Tokens = Partial<Record<Role, string>>;
+export const states = [
+  'queued',
+  'checking',
+  'waiting',
+  'review',
+  'approved',
+  'releasing',
+  'closed',
+  'conflict',
+] as const;
+export type State = (typeof states)[number];
+export interface Incident extends Hold {
+  ref: string;
+  alertId: string;
+  state: State;
+  version: number;
+  approvals: ('security' | 'owner')[];
+  expected: number | null;
+  actual: number | null;
+  deadline: number | null;
+  created: number;
+  updated: number;
+  attempts: number;
+  reason: string;
+  due: number;
+}
+export type Service = 'gateway' | 'ledger' | 'control' | 'detector';
+export interface Config {
+  dir: string;
+  ports: Record<Exclude<Service, 'detector'>, number>;
+  tokens: Tokens;
+  interval: number;
+  timeout: number;
+  approvalMs: number;
+}
+export type Peer = keyof Config['ports'];

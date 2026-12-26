@@ -1,0 +1,36 @@
+name: Verify
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Rebuild the reviewed policy with the pinned compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          export OPA="$RUNNER_TEMP/opa"
+          curl -fsSL --retry 3 --max-time 120 https://www.openpolicyagent.org/downloads/v1.23.3/opa_linux_amd64_static -o "$OPA"
+          echo "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c  $OPA" | sha256sum --check
+          chmod 700 "$OPA"
+          npm run policy:verify
+      - run: npm run check
+      - run: npm run demo
+      - run: npm run continuity
+      - run: npm audit --omit=dev --audit-level=high
+      - run: git diff --exit-code

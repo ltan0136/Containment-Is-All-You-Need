@@ -1,0 +1,12 @@
+Boundary Guard
+No license grant for the original project code is included in this snapshot.
+The npm package is private to prevent accidental registry publication.
+
+policy/guard.wasm embeds the Open Policy Agent WebAssembly runtime.
+Open Policy Agent, Copyright The OPA Authors
+https://github.com/open-policy-agent/opa
+Apache License, Version 2.0, included at third_party/OPA-LICENSE.txt
+Compiled with OPA 1.23.3 from the project-specific policy/guard.rego.
+
+Other runtime libraries are installed through npm. Refer to their distributions
+for license notices and to package-lock.json for resolved versions and integrity.

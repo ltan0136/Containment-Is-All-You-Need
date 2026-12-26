@@ -1,0 +1,89 @@
+# Boundary Guard
+
+**Keep checkout running while a risky export is on hold. Then kill the controller and check again.**
+
+[简体中文](README.zh-CN.md) · [Architecture](docs/architecture.md) · [HTTP contracts](docs/api.md) · [Verification](docs/verification.md) · [Trust model](SECURITY.md)
+
+Boundary Guard is a local reference implementation of scoped incident containment and evidence-based recovery. A detector observes committed operations. An OPA policy authorizes a hold for one scope and one action. The gateway enforces it locally. Recovery requires matching records from two services, separate role approvals and a rollback-only trial.
+
+The four processes communicate over HTTP on loopback and use four separate SQLite databases. Business operations create synthetic database records. No external payment, identity, messaging or security system is connected.
+
+## Run the failure experiment
+
+Use **Node.js 24.24.0** and npm. From a clean checkout, run the following commands.
+
+```sh
+npm ci --ignore-scripts
+npm run demo
+npm run continuity
+```
+
+`npm run demo` starts ephemeral processes, triggers a real journal rule, kills the controller, restarts the gateway, and checks both the allowed and restricted paths. It also demonstrates a bank disclosure mismatch. The script runs both approval roles with separate local tokens.
+
+`npm run continuity` sends four concurrent streams of requests after a hold is confirmed and the controller is stopped. It checks HTTP results and independently queries the gateway database after shutdown. Both commands exit nonzero on a failed assertion and remove their temporary state.
+
+| Request after controller shutdown | Expected HTTP status | Expected new rows |
+| --- | --- | ---: |
+| A17 checkout, 100 attempts | 200 | 100 |
+| A17 member export, 100 attempts | 423 | 0 |
+| B03 checkout, 100 attempts | 200 | 100 |
+| B03 member export, 100 attempts | 200 | 100 |
+
+The first three synthetic exports **precede** detection. This experiment measures the persistence and scope of an existing restriction. It does not estimate detection accuracy or protection against unknown attacks.
+
+## Follow one incident
+
+```mermaid
+flowchart TD
+  A[Application client] -->|Operations| G[Business gateway]
+  G -->|Committed journal| D[Detector]
+  D -->|Durable alert| C[Controller and OPA]
+  C -->|Hold and readback| G
+  W[Counterparty] -->|Receipt| L[Witness ledger]
+  L -->|Observed units| C
+  R[Two reviewer roles] -->|Versioned approvals| C
+  C -->|Timeline| V[Read-only console]
+```
+
+Start a persistent stack in terminal one.
+
+```sh
+npm start
+```
+
+Wait for the listening address. In terminal two, in the same directory, run the following commands.
+
+```sh
+npm run example
+npm run operator -- viewer
+```
+
+Open [the local console](http://127.0.0.1:8410/) and paste the local observer token. The console is in Chinese. It polls read-only endpoints, shows the two records and exports the selected timeline. The token stays in memory for the page session.
+
+The example prints an incident ID and versioned commands. Inspect the evidence, then use the security and owner commands printed by the CLI. Each reviewer must submit the displayed version. Refresh the incident after any stale-version response. Approvals expire after five minutes.
+
+```sh
+npm run operator -- list
+npm run example -- merchant-M21
+npm run example -- account-U08
+npm run example -- desk-F06
+```
+
+Finish a scope's existing review before repeating the example for that scope. Use Ctrl+C in the server terminal to stop. State survives in `.guard/`, including the private token file. Keep the directory local.
+
+## What to review
+
+| Question | Implementation | Test |
+| --- | --- | --- |
+| Can an alert restrict checkout or an arbitrary scope? | [Registry](src/contracts.ts) and [Rego](policy/guard.rego) | [Policy cases](policy/guard_test.rego) |
+| Can a lost acknowledgement double-apply an action? | [Reconciler](src/control/reconcile.ts) and [gateway](src/services/gateway.ts) | [Real TCP response loss](tests/recovery.test.ts) |
+| Can concurrent approvals skip a reviewer or release another case? | [Versioned incident store](src/control/store.ts) | [Race and overlap tests](tests/business.test.ts) |
+| Can a detector restart lose an alert during controller downtime? | [Transactional outbox](src/services/detector.ts) | [Process restart tests](tests/recovery.test.ts) |
+
+Run `npm run check` for type checks, lint and integration tests. The reviewed Wasm artifact is included so the quick start needs no OPA installation. CI rebuilds it with a pinned OPA compiler. See [development instructions](CONTRIBUTING.md) for local verification.
+
+## Scope
+
+The implementation uses one registered burst rule, four domain profiles and an immutable scalar observation per business reference. Services share one OS account. The lab tests process failure, retries and scoped release under those assumptions. It is unsuitable for production traffic, regulated data or delegated administrative access. See [SECURITY.md](SECURITY.md) before adapting it.
+
+No license for the original project code has been selected in this snapshot. Third-party attribution is in [NOTICE](NOTICE).

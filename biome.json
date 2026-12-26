@@ -1,0 +1,9 @@
+{
+  "files": {
+    "ignoreUnknown": true,
+    "includes": ["src/**", "tests/**", "tools/**", "public/**", "*.json", "!**/package-lock.json"]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "lineWidth": 104 },
+  "linter": { "enabled": true, "rules": { "preset": "recommended" } },
+  "javascript": { "formatter": { "quoteStyle": "single" } }
+}

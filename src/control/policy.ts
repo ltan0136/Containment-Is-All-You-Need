@@ -12,11 +12,12 @@ if (hash(read('guard.rego')) !== manifest.source || policyHash !== manifest.wasm
   throw Error('Run npm run policy:build');
 const policy = await loadPolicy(new Uint8Array(moduleBytes));
 export function allowed(
-  op: 'contain' | 'approve' | 'release',
+  op: 'contain' | 'approve' | 'release' | 'recheck',
   role: Role,
   signal: Alert,
   x?: Incident,
   trial = false,
+  adjusted = false,
 ) {
   const { scope, action } = signal.data;
   const result = policy.evaluate({
@@ -30,9 +31,11 @@ export function allowed(
     level: signal.rule.level,
     now: Date.now(),
     trial,
+    adjusted,
     ...(x
       ? {
           state: x.state,
+          reason: x.reason,
           hold_confirmed: ['review', 'approved'].includes(x.state),
           expected: x.expected,
           actual: x.actual,

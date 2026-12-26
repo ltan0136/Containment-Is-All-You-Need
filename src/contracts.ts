@@ -25,6 +25,23 @@ const count = z.number().int().min(0).max(1_000_000_000);
 const action = z.string().regex(/^[a-z_]{2,40}$/);
 const base = { scope, ref: key };
 export const receipt = z.strictObject({ ...base, units: count });
+export const ticket = z.string().regex(/^ADJ-[A-Z0-9]{4,32}$/);
+export const adjustment = z
+  .strictObject({
+    ...base,
+    incidentId: id,
+    ticket,
+    originalUnits: count,
+    delta: z.number().int().min(-1_000_000_000).max(1_000_000_000),
+  })
+  .refine(
+    (a) =>
+      scopes[a.scope].unit === 'cents' &&
+      a.delta !== 0 &&
+      a.originalUnits + a.delta > 0 &&
+      a.originalUnits + a.delta <= 1_000_000_000,
+  );
+export type Adjustment = z.infer<typeof adjustment>;
 export type Receipt = z.infer<typeof receipt>;
 export const operation = z
   .strictObject({ ...base, action, requestId: key, units: count.optional() })
@@ -62,6 +79,7 @@ export const journal = z
   )
   .max(100);
 export const roles = [
+  'wazuh',
   'journal',
   'receipt_reader',
   'client',
@@ -93,6 +111,7 @@ export interface Incident extends Hold {
   approvals: ('security' | 'owner')[];
   expected: number | null;
   actual: number | null;
+  adjustment?: Adjustment;
   deadline: number | null;
   created: number;
   updated: number;

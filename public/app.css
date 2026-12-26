@@ -358,3 +358,20 @@ footer {
     gap: 7px;
   }
 }
+@media (max-width: 560px) {
+  .brand {
+    font-size: 14px;
+    line-height: 1.2;
+    max-width: 55%;
+    gap: 8px;
+  }
+  .brand svg {
+    flex-shrink: 0;
+  }
+  .top {
+    gap: 4px;
+  }
+  .controls {
+    flex-shrink: 0;
+  }
+}

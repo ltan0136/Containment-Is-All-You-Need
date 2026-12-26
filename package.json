@@ -1,7 +1,7 @@
 {
-  "name": "boundary-guard",
-  "version": "0.2.0",
-  "description": "A policy-driven containment and evidence-gated recovery lab for business services",
+  "name": "containment-is-all-you-need",
+  "version": "0.3.0",
+  "description": "Limit the blast radius of cyber incidents, keep essential services online, and verify recovery against independent evidence.",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,7 +19,9 @@
     "policy:verify": "node tools/policy.ts verify",
     "operator": "node tools/operator.ts",
     "example": "node tools/operator.ts example",
-    "continuity": "node tools/continuity.ts"
+    "continuity": "node tools/continuity.ts",
+    "replay": "node tools/replay.ts",
+    "case-study": "node tools/case-study.ts"
   },
   "dependencies": {
     "@open-policy-agent/opa-wasm": "1.10.0",

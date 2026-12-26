@@ -24,6 +24,21 @@ test_deny_one_actor_twice if not allow with input as object.union(ready, {"appro
 test_deny_late if not allow with input as object.union(ready, {"deadline": 10})
 test_deny_early if not allow with input as object.union(ready, {"state": "checking"})
 test_deny_weak_signal if not allow with input as object.union(ready, {"op": "contain", "role": "detector", "level": 11})
+test_deny_excessive_level if not allow with input as object.union(ready, {"op": "contain", "role": "detector", "level": 17})
+test_deny_fractional_level if not allow with input as object.union(ready, {"op": "contain", "role": "detector", "level": 12.5})
+test_deny_text_level if not allow with input as object.union(ready, {"op": "contain", "role": "detector", "level": "12"})
 test_containment if allow with input as object.union(ready, {"op": "contain", "role": "detector"})
 test_independent_review if allow with input as object.union(ready, {"op": "approve", "role": "security", "approvals": ["owner"], "state": "review"})
 test_repeated_review if not allow with input as object.union(ready, {"op": "approve", "role": "security", "state": "review"})
+
+request := object.union(ready, {
+	"op": "recheck", "state": "conflict", "role": "security", "reason": "evidence_mismatch",
+	"adjusted": true, "profile": {"core": "core", "risk": "bulk", "rule": "101", "unit": "cents"},
+})
+
+test_financial_investigation if allow with input as request
+test_recheck_needs_evidence if not allow with input as object.union(request, {"adjusted": false})
+test_owner_cannot_reopen if not allow with input as object.union(request, {"role": "owner"})
+test_privacy_cannot_offset if not allow with input as object.union(request, {"profile": object.union(request.profile, {"unit": "external_copies"})})
+test_trial_recheck if allow with input as object.union(request, {"reason": "trial_failed", "adjusted": false})
+test_missing_hold_no_retry if not allow with input as object.union(request, {"reason": "hold_missing"})

@@ -2,17 +2,20 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Service } from './contracts.ts';
 
-export function database(dir: string, service: Service, sql: string) {
+export function database(dir: string, service: Service, sql: string, upgrades: readonly string[] = []) {
   const db = new DatabaseSync(join(dir, `${service}.sqlite`));
   db.exec(
     'PRAGMA busy_timeout = 3000; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;',
   );
   transaction(db, () => {
-    const v = db.prepare('PRAGMA user_version').get()?.user_version;
-    if (v === 0) {
-      db.exec(sql);
-      db.exec('PRAGMA user_version=1');
-    } else if (v !== 1) throw Error('Unsupported database schema');
+    const version = Number(db.prepare('PRAGMA user_version').get()?.user_version);
+    const migrations = [sql, ...upgrades];
+    if (!Number.isSafeInteger(version) || version < 0 || version > migrations.length)
+      throw Error('Unsupported database schema');
+    for (let i = version; i < migrations.length; i++) {
+      db.exec(migrations[i]);
+      db.exec(`PRAGMA user_version=${i + 1}`);
+    }
   });
   return db;
 }

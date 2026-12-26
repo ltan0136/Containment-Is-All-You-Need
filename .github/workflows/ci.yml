@@ -30,6 +30,10 @@ jobs:
           chmod 700 "$OPA"
           npm run policy:verify
       - run: npm run check
+      - name: Classify historical samples without enforcing
+        run: npm run replay
+      - name: Reproduce the financial and disclosure cases
+        run: npm run case-study
       - run: npm run demo
       - run: npm run continuity
       - run: npm audit --omit=dev --audit-level=high

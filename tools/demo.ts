@@ -18,7 +18,7 @@ function ok(label: string) {
 }
 try {
   await lab.startAll();
-  console.log('Boundary Guard | 4 local processes | temporary databases');
+  console.log('Containment Is All You Need | 4 local processes | temporary databases');
   await target.burst();
   const incident = await target.find((x) => x.state === 'waiting');
   assert.equal((await target.sensitive()).status, 423);

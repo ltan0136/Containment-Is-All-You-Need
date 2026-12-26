@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Config, key, receipt, scope } from '../contracts.ts';
+import { adjustment, type Config, key, receipt, scope, ticket } from '../contracts.ts';
 import { database, transaction } from '../db.ts';
 import { authorize, Problem, server } from '../http.ts';
 
@@ -11,6 +11,15 @@ export function ledger(c: Config) {
     `CREATE TABLE statements(
     scope TEXT NOT NULL, ref TEXT NOT NULL, units INTEGER NOT NULL, PRIMARY KEY(scope,ref)
   ) STRICT;`,
+    [
+      `CREATE TABLE adjustments(
+      ticket TEXT PRIMARY KEY, incidentId TEXT NOT NULL, scope TEXT NOT NULL, ref TEXT NOT NULL,
+      originalUnits INTEGER NOT NULL, delta INTEGER NOT NULL, FOREIGN KEY(scope,ref) REFERENCES statements(scope,ref)
+    ) STRICT;
+    CREATE TRIGGER no_adjustment_delete BEFORE DELETE ON adjustments BEGIN SELECT RAISE(ABORT,'immutable'); END;
+    CREATE TRIGGER no_adjustment_update BEFORE UPDATE ON adjustments BEGIN SELECT RAISE(ABORT,'immutable'); END;
+  `,
+    ],
   );
   const app = server();
   app.addHook('onClose', async () => db.close());
@@ -31,6 +40,38 @@ export function ledger(c: Config) {
     const r = lookup.get(p.scope, p.ref);
     if (!r) throw new Problem(404, 'missing_receipt');
     return r;
+  });
+  const load = db.prepare('SELECT * FROM adjustments WHERE ticket=?');
+  app.post('/v1/adjustments', async (req) => {
+    authorize(req, c.tokens, 'accounting');
+    const a = adjustment.parse(req.body);
+    return transaction(db, () => {
+      const original = lookup.get(a.scope, a.ref);
+      if (!original || original.units !== a.originalUnits)
+        throw new Problem(409, 'original_receipt_changed');
+      const existing = load.get(a.ticket);
+      if (existing) {
+        if (Object.entries(a).some(([k, v]) => existing[k] !== v))
+          throw new Problem(409, 'ticket_reused');
+        return { replayed: true };
+      }
+      db.prepare('INSERT INTO adjustments VALUES(?,?,?,?,?,?)').run(
+        a.ticket,
+        a.incidentId,
+        a.scope,
+        a.ref,
+        a.originalUnits,
+        a.delta,
+      );
+      return { replayed: false };
+    });
+  });
+  app.get('/v1/adjustments/:ticket', async (req) => {
+    authorize(req, c.tokens, 'receipt_reader');
+    const t = z.object({ ticket }).parse(req.params);
+    const entry = load.get(t.ticket);
+    if (!entry) throw new Problem(404, 'missing_adjustment');
+    return entry;
   });
   return app;
 }

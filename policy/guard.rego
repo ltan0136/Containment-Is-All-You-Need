@@ -11,7 +11,7 @@ target_ok if {
 	input.action != input.profile.core
 	input.scope != "*"
 	input.rule == input.profile.rule
-	input.level >= 12
+	input.level in {12, 13, 14, 15, 16}
 }
 
 allow if {
@@ -47,4 +47,24 @@ allow if {
 	"owner" in input.approvals
 	"security" in input.approvals
 	input.now < input.deadline
+}
+
+# A new review never grants release. Only financial discrepancies admit a separate adjustment.
+allow if {
+	input.op == "recheck"
+	input.role == "security"
+	target_ok
+	input.state == "conflict"
+	input.reason == "evidence_mismatch"
+	input.profile.unit == "cents"
+	input.adjusted == true
+}
+
+allow if {
+	input.op == "recheck"
+	input.role == "security"
+	target_ok
+	input.state == "conflict"
+	input.reason == "trial_failed"
+	input.adjusted == false
 }

@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { localConfig } from '../src/cluster.ts';
-import { id, scope } from '../src/contracts.ts';
+import { type Incident, id, scope, ticket } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
 import { client, vote } from './client.ts';
 
 const cfg = localConfig();
-const [cmd, arg, extra] = process.argv.slice(2);
+const [cmd, arg, extra, value] = process.argv.slice(2);
 switch (cmd) {
   case 'viewer':
     console.log(cfg.tokens.observer);
@@ -41,6 +41,33 @@ npm run operator -- owner ${x.id} ${x.version + 1}`);
       ),
     );
     break;
+  case 'adjustment': {
+    const current = await call(cfg, 'control', 'observer', `/v1/incidents/${id.parse(arg)}`);
+    if (current.status !== 200) throw Error('Unknown incident');
+    const { x } = current.data as { x: Incident };
+    if (x.state !== 'conflict' || x.reason !== 'evidence_mismatch' || x.adjustment)
+      throw Error('Not an unresolved discrepancy');
+    const r = await call(cfg, 'ledger', 'accounting', '/v1/adjustments', {
+      ticket: ticket.parse(extra),
+      incidentId: x.id,
+      scope: x.scope,
+      ref: x.ref,
+      originalUnits: x.actual,
+      delta: Number(value),
+    });
+    console.log(r.data);
+    if (r.status !== 200) process.exitCode = 1;
+    break;
+  }
+  case 'recheck': {
+    const r = await call(cfg, 'control', 'security', `/v1/incidents/${id.parse(arg)}/rechecks`, {
+      version: Number(extra),
+      ticket: ticket.optional().parse(value),
+    });
+    console.log(r.data);
+    if (r.status !== 200) process.exitCode = 1;
+    break;
+  }
   case 'security':
   case 'owner': {
     const response = await vote(cfg, { id: id.parse(arg), version: Number(extra) }, cmd);
@@ -50,7 +77,7 @@ npm run operator -- owner ${x.id} ${x.version + 1}`);
   }
   default:
     console.error(
-      'Expected viewer | example [scope] | list | inspect ID | security ID VERSION | owner ID VERSION',
+      'Expected viewer | adjustment ID TICKET DELTA | recheck ID VERSION [TICKET] | example [scope] | list | inspect ID | security ID VERSION | owner ID VERSION',
     );
     process.exitCode = 1;
 }

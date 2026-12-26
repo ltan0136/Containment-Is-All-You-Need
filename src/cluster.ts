@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { type Config, type Role, roles, type Service, type Tokens } from './contracts.ts';
 
 const capabilities: Record<Service, Role[]> = {
-  control: ['receipt_reader', 'detector', 'executor', 'observer', 'security', 'owner'],
+  control: ['wazuh', 'receipt_reader', 'detector', 'executor', 'observer', 'security', 'owner'],
   gateway: ['journal', 'client', 'executor'],
   ledger: ['accounting', 'receipt_reader'],
   detector: ['detector', 'journal'],
@@ -15,10 +15,18 @@ export function localConfig(dir = resolve('.guard'), ephemeral = false): Config 
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const path = join(dir, 'tokens.json');
   if (!existsSync(path)) {
-    const data = Object.fromEntries(roles.map((role) => [role, randomBytes(32).toString('hex')]));
+    const data = Object.fromEntries(
+      roles.filter((role) => role !== 'wazuh').map((role) => [role, randomBytes(32).toString('hex')]),
+    );
     writeFileSync(path, JSON.stringify(data, null, 2), { flag: 'wx', mode: 0o600 });
   }
   const tokens: Tokens = JSON.parse(readFileSync(path, 'utf8'));
+  // A separate file lets the connector run without access to the application's other roles.
+  // Existing installations retain their v0.2 tokens and acquire just this capability.
+  const inbound = join(dir, 'wazuh.token');
+  if (!existsSync(inbound))
+    writeFileSync(inbound, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 });
+  tokens.wazuh = readFileSync(inbound, 'utf8').trim();
   if (
     roles.some((key) => !/^[a-f0-9]{64}$/.test(tokens[key] ?? '')) ||
     new Set(roles.map((k) => tokens[k])).size !== roles.length

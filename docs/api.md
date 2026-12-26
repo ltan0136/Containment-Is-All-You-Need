@@ -2,7 +2,7 @@
 
 The supported loopback host is `127.0.0.1`. Each protected request supplies `Authorization: Bearer <role-token>`. JSON request bodies are limited to 16 KiB. All three HTTP services expose `GET /healthz` for process liveness. No role token is needed for that check. Process liveness says nothing about the health of the other services.
 
-The launcher creates `.guard/tokens.json`, readable by the local account. Use `npm run operator -- viewer` to access the console. Avoid printing or committing the full file. The operator CLI uses separate tokens for reviewer roles.
+The launcher creates `.guard/tokens.json`, readable by the local account. Use `npm run operator -- viewer` to access the console. Avoid printing or committing the full file. The operator CLI uses separate tokens for reviewer roles. The Wazuh-format intake has a dedicated token in `.guard/wazuh.token`. See [integration and review examples](ingress-and-recovery.md).
 
 ## Routes
 
@@ -17,10 +17,14 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | 8411 | POST `/v1/releases` | executor | Retire one hold ID |
 | 8412 | POST `/v1/receipts` | accounting | Commit the counterparty observation |
 | 8412 | GET `/v1/records/{scope}/{ref}` | receipt_reader | Observed amount or count |
+| 8412 | POST `/v1/adjustments` | accounting | Append a financial correction to an existing receipt |
+| 8412 | GET `/v1/adjustments/{ticket}` | receipt_reader | Read the original amount, correction and case binding |
+| 8410 | POST `/v1/integrations/wazuh` | wazuh | Validate the source and gateway reference before accepting the event |
 | 8410 | POST `/v1/alerts` | detector | Return 202 after durable acceptance |
 | 8410 | GET `/v1/incidents` | observer, security or owner | Latest 100 incidents |
 | 8410 | GET `/v1/incidents/{id}` | observer, security or owner | Current snapshot, input and last 200 events |
 | 8410 | POST `/v1/incidents/{id}/approvals` | security or owner | Compare version and record role |
+| 8410 | POST `/v1/incidents/{id}/rechecks` | security | Start a new evidence check with prior approvals cleared |
 | 8410 | GET `/metrics` | observer | Incident gauges and history counters |
 
 ## Input shapes
@@ -48,7 +52,7 @@ One JSON object per request. The following examples show a core record, a sensit
 {"scope":"store-A17","ref":"sale-17","units":8640}
 ```
 
-The detector produces a small normalized envelope inspired by security alert records. An upstream connector would need to validate its own source and translate into this format. Raw Wazuh or OTLP messages are not accepted directly.
+The journal detector sends the following normalized envelope to `/v1/alerts`. IDs starting with `wz-` are reserved for the [separate Wazuh-format endpoint](ingress-and-recovery.md#submit-a-current-local-event). OTLP input is unsupported.
 
 ```json
 {"id":"journal-14","rule":{"id":"120101","level":12},"data":{"scope":"store-A17","ref":"sale-17","action":"export_members"}}
@@ -66,7 +70,8 @@ The review body contains only the version displayed by the controller, for examp
 | 401 or 403 | Missing or insufficient role token |
 | 404 | Unknown incident, hold or record |
 | 409 | Conflicting replay, stale review, unavailable transition or invalid reference |
-| 422 | Signal shape accepted but containment policy denied |
+| 422 | Policy, time, business reference or evidence binding rejected |
 | 423 | A local restriction prevented a new sensitive job |
+| 503 | Intake or recheck could not verify a required record with a peer |
 
 A response with `replayed: true` returns an earlier result. It provides no authorization for another job. A timeout is inconclusive. Reconcile the original operation or request ID before acting again.

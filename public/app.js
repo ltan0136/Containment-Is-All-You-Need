@@ -16,6 +16,9 @@ const actions = {
   export_report: '报表外发',
 };
 const events = {
+  adjustment_submitted: '已提交独立补充凭证，等待重新核验',
+  adjustment_changed: '补充凭证发生变化，保留限制',
+  trial_recheck_requested: '试运行失败后重新核验，原审批无效',
   hold_requested: '已记录局部限制请求',
   hold_confirmed: '网关确认限制生效',
   awaiting_evidence: '等待独立凭证',
@@ -33,7 +36,13 @@ const events = {
   hold_missing: '无法核实本地限制',
   policy_changed: '策略变化，等待核查',
 };
-const names = { detector: '检测器', security: '安全复核', owner: '业务复核', executor: '控制服务' };
+const names = {
+  wazuh: '外部告警',
+  detector: '检测器',
+  security: '安全复核',
+  owner: '业务复核',
+  executor: '控制服务',
+};
 let selected = '',
   token = '',
   busy = false,
@@ -100,7 +109,7 @@ function drawDetail(record) {
   const format = (n) => (n === null ? '待核对' : `${n} ${unit}`);
   for (const [label, value] of [
     ['业务记录', format(x.expected)],
-    ['独立回执', format(x.actual)],
+    [x.adjustment ? '核验金额' : '独立回执', format(x.actual)],
     ['已记录审批', `${x.approvals.length} / 2`],
   ]) {
     const cell = el('div');
@@ -111,6 +120,14 @@ function drawDetail(record) {
   if (x.state === 'review') latest.append(el('span', `　审批窗口截止 ${clock(x.deadline)}`));
   const meta = el('div', undefined, 'meta');
   meta.append(el('code', `事件 ${x.id}　 /　 v${x.version}`), el('code', `业务 ${x.ref}`));
+  if (x.adjustment) {
+    const a = x.adjustment;
+    const sign = a.delta > 0 ? '+' : '';
+    meta.append(
+      el('code', `原始回执 ${a.originalUnits} 分　/　补充记录 ${a.ticket}　${sign}${a.delta} 分`),
+    );
+  }
+  if (x.alertId.startsWith('wz-')) meta.append(el('code', '来源　Wazuh 格式告警'));
   const heading = el('div', undefined, 'heading');
   const save = el('button', '导出记录 ↓', 'export');
   save.type = 'button';

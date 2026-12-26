@@ -11,11 +11,15 @@ import { fixture } from '../tests/stack.ts';
 import { checkpoint, copyCheckpoint } from './checkpoint.ts';
 import { approveBoth, client } from './client.ts';
 import { inspectState } from './doctor.ts';
+import { drillEvidence } from './drill-evidence.ts';
 import { channel } from './lab-authority.ts';
 import { depotClient, handoff } from './lab-logistics.ts';
+import { reconcile } from './outcomes.ts';
 import { partition } from './partition.ts';
 
-const rounds = Number(process.argv[2] ?? 36);
+const exportOnly = process.argv[2] === '--evidence';
+assert.ok(process.argv.length <= 3, 'Expected one count or --evidence');
+const rounds = Number(exportOnly ? 36 : (process.argv[2] ?? 36));
 assert.ok(
   Number.isInteger(rounds) && rounds >= 36 && rounds <= 120,
   'Expected 36 to 120 receipts per depot',
@@ -185,6 +189,22 @@ try {
   try {
     const recovery = copyCheckpoint(archive.dir, before, 'restore');
     try {
+      const evidence = drillEvidence(recovery.dir, 'parcels');
+      const interrupted = reconcile(evidence);
+      assert.equal(interrupted.orphanReceipts, 0);
+      assert.deepEqual(
+        interrupted.scopes.map((r) => [
+          r.scope,
+          r.charged,
+          r.outcomes.disputed.units,
+          r.awaitingImport,
+          r.outcomes.confirmed.jobs,
+        ]),
+        [
+          [west, 8, 8, 0, 0],
+          [east, 6, 0, 1, 0],
+        ],
+      );
       const restored = localConfig(recovery.dir, true);
       const site = cluster(restored);
       let recovered: Awaited<ReturnType<typeof balances>>;
@@ -238,23 +258,36 @@ try {
         await site.shutdown();
       }
       const results = verify(restored, deferred);
+      const final = reconcile(drillEvidence(restored.dir, 'parcels'));
+      assert.equal(final.orphanReceipts, 0);
+      assert.equal(final.scopes.length, results.length);
+      for (const item of results) {
+        const r = final.scopes.find((x) => x.scope === item.name);
+        assert.ok(r);
+        assert.equal(r.outcomes.confirmed.units, item.balance.delivered);
+        assert.equal(r.outcomes.disputed.units, item.balance.disputed);
+        assert.equal(r.outcomes.pending.jobs, 0);
+        assert.equal(r.unsupportedLocal, 0);
+      }
       console.log(
         JSON.stringify(
-          {
-            schema: 1,
-            synthetic: true,
-            passed: true,
-            rounds,
-            restoredStaged: before.summary.scopes.reduce(
-              (sum, row) => sum + (row.inventory?.staged ?? 0),
-              0,
-            ),
-            duplicateDebits: results.reduce((sum, row) => sum + row.duplicateDebits, 0),
-            unresolvedDepots: results.filter((r) => r.balance.disputed > 0).length,
-            recovered,
-            afterScans,
-            results,
-          },
+          exportOnly
+            ? evidence
+            : {
+                schema: 1,
+                synthetic: true,
+                passed: true,
+                rounds,
+                restoredStaged: before.summary.scopes.reduce(
+                  (sum, row) => sum + (row.inventory?.staged ?? 0),
+                  0,
+                ),
+                duplicateDebits: results.reduce((sum, row) => sum + row.duplicateDebits, 0),
+                unresolvedDepots: results.filter((r) => r.balance.disputed > 0).length,
+                recovered,
+                afterScans,
+                results,
+              },
           null,
           2,
         ),

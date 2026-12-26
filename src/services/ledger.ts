@@ -60,6 +60,9 @@ export function ledger(c: Config) {
   app.post('/v1/attestations', async (req) => {
     authorize(req, c.tokens, 'receipt_reader');
     const facts = review.parse(req.body);
+    // Reviews carry a deadline. Wait at most the existing small skew bound
+    // before taking a lock, then recheck the original deadline in attest().
+    await awaitTimestamp(facts.deadline - c.approvalMs);
     return transaction(db, () => attest(facts));
   });
   const lookup = db.prepare('SELECT * FROM statements WHERE scope=? AND ref=?');

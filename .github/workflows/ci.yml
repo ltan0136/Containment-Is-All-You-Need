@@ -30,6 +30,8 @@ jobs:
           chmod 700 "$OPA"
           npm run policy:verify
       - run: npm run doctor
+      - name: Reconcile detached synthetic receipts without service credentials
+        run: npm run reconcile
       - run: npm run check
       - name: Classify historical samples without enforcing
         run: npm run replay

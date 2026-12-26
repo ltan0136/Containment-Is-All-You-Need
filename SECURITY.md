@@ -30,6 +30,8 @@ The bootstrap client can operate in the original eight scopes subject to any del
 
 [Enrolled bank and social scopes](docs/delivery.md) persist owner-approved source revisions and withdrawn recipient handles. The owner is trusted to maintain an accurate directory. Delayed or missing withdrawals can leave stale permission. The registrar transports these messages and both reviewers approve an exact delivery. A slow or unavailable counterparty can stall additional distributions in the same scope. The independent writer and witness remain responsible for honest cumulative observations. A signed final match cannot prove that an external person received the intended content. The lab has no external mail or social integration. Protect its private directory and opaque identifiers.
 
+The [offline outcome report](docs/outcomes.md) accepts synthetic, detached evidence. It never authenticates a batch, authorizes a retry, changes a balance or releases a hold. Use each drill export separately. Even the minimized counts and correlations can be sensitive. Keep live identifiers, credentials and raw telemetry out of the input.
+
 [Independent ledger confirmation](docs/witness.md) is required before a new gateway trial. Reviewers, the ledger and local deployment must protect distinct signing keys. The ledger signature confirms a receipt match. A dishonest, enrolled ledger remains a trust dependency.
 
 The [direct takeover channel](docs/takeover.md) can freeze sensitive requests during controller loss. The signed local order has no time-based release. Changing generations invalidates stale incident authorizations. Returning control requires an operator decision about the state of the controller that software here cannot establish on its own.

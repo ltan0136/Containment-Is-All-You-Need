@@ -6,11 +6,17 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { adjustment, type Config, receipt } from './contracts.ts';
 import { Problem } from './http.ts';
+import { type Reservation, reservation } from './reservation-proof.ts';
 import { type Review, review, signature } from './review.ts';
 
 export const attestation = z.strictObject({ at: z.number().int().positive(), proof: signature });
 export const maxAttestationAge = 15000;
-function message(facts: Review, at: number) {
+type Facts = Review | Reservation;
+function message(facts: Facts, at: number) {
+  if ('job' in facts)
+    return Buffer.from(
+      JSON.stringify(['containment/reservation-receipt/v1', at, reservation.parse(facts)]),
+    );
   return Buffer.from(JSON.stringify(['containment/ledger/v1', at, review.parse(facts)]));
 }
 
@@ -22,15 +28,17 @@ export function witness(c: Config, db: DatabaseSync) {
     throw Error('Witness key does not match enrollment');
   const record = db.prepare('SELECT * FROM statements WHERE scope=? AND ref=?');
   const ticket = db.prepare('SELECT * FROM adjustments WHERE ticket=?');
-  return (facts: Review) => {
+  return (facts: Facts) => {
     const now = Date.now();
-    if (facts.deadline <= now || facts.deadline > now + c.approvalMs)
+    const deadline = 'job' in facts ? facts.expires : facts.deadline;
+    const target = 'job' in facts ? facts.job : facts;
+    if (deadline <= now || deadline > now + c.approvalMs || ('job' in facts && facts.issued > now))
       throw new Problem(409, 'invalid_deadline');
-    const row = record.get(facts.scope, facts.ref);
+    const row = record.get(target.scope, target.ref);
     if (!row) throw new Problem(409, 'missing_receipt');
     const original = receipt.parse(row);
     let units = original.units;
-    if (facts.ticket) {
+    if ('ticket' in facts && facts.ticket) {
       const result = adjustment.safeParse(ticket.get(facts.ticket));
       if (
         !result.success ||
@@ -52,18 +60,21 @@ export function witness(c: Config, db: DatabaseSync) {
 export async function awaitIssuance(raw: unknown) {
   const result = attestation.safeParse(raw);
   if (!result.success) return;
-  const gap = result.data.at - Date.now();
+  await awaitTimestamp(result.data.at);
+}
+export async function awaitTimestamp(at: number) {
+  const gap = at - Date.now();
   if (gap > 0 && gap <= 25) await delay(gap + 1);
 }
 
-export function witnessed(c: Config, facts: Review, raw: unknown, now: number) {
+export function witnessed(c: Pick<Config, 'witnessKey'>, facts: Facts, raw: unknown, now: number) {
   const result = attestation.safeParse(raw);
   if (!result.success) return false;
   const { at, proof } = result.data;
   return (
     at <= now &&
     now - at < maxAttestationAge &&
-    facts.deadline > now &&
+    ('job' in facts ? facts.expires > now && at >= facts.issued : facts.deadline > now) &&
     verify(null, message(facts, at), c.witnessKey, Buffer.from(proof, 'base64url'))
   );
 }

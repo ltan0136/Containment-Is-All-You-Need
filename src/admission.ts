@@ -52,6 +52,7 @@ export function admission(db: DatabaseSync) {
     quantity: number,
     now: number,
     temporary?: { jobs: number; volume: number } | null,
+    reserved?: { jobs: number; volume: number },
   ) {
     const ceiling = limits[scopes[scope].risk];
     if (quantity > ceiling.single) throw new Problem(423, 'job_limit');
@@ -65,6 +66,14 @@ export function admission(db: DatabaseSync) {
       (Number(u.recentJobs) >= temporary.jobs || Number(u.recentVolume) + quantity > temporary.volume)
     )
       throw new Problem(423, 'temporary_limit');
+    if (
+      reserved &&
+      (Number(u.jobs) + reserved.jobs + 1 > jobLimits.total ||
+        Number(u.volume) + reserved.volume + quantity > ceiling.total ||
+        Number(u.recentJobs) + reserved.jobs + 1 > (temporary?.jobs ?? jobLimits.window) ||
+        Number(u.recentVolume) + reserved.volume + quantity > (temporary?.volume ?? ceiling.window))
+    )
+      throw new Problem(423, 'capacity_reserved');
   }
   return { read, check };
 }

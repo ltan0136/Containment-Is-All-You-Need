@@ -4,8 +4,9 @@ import { adjustment, type Config, key, receipt, scope, ticket } from '../contrac
 import { database, transaction } from '../db.ts';
 import { authorize, Problem, server } from '../http.ts';
 
+import { reservation } from '../reservation-proof.ts';
 import { review } from '../review.ts';
-import { witness } from '../witness.ts';
+import { awaitTimestamp, witness } from '../witness.ts';
 
 // A counterparty posts its observation independently. The controller has no write capability.
 export function ledger(c: Config) {
@@ -30,6 +31,12 @@ export function ledger(c: Config) {
   auditAccess(app, db);
   app.addHook('onClose', async () => db.close());
   const attest = witness(c, db);
+  app.post('/v1/reservation-attestations', async (req) => {
+    authorize(req, c.tokens, 'receipt_reader');
+    const facts = reservation.parse(req.body);
+    await awaitTimestamp(facts.issued);
+    return transaction(db, () => attest(facts));
+  });
   app.post('/v1/attestations', async (req) => {
     authorize(req, c.tokens, 'receipt_reader');
     const facts = review.parse(req.body);

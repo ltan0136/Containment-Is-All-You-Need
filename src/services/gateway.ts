@@ -20,6 +20,7 @@ import { authorize, Problem, server } from '../http.ts';
 import { identities, identityUpgrade } from '../identity.ts';
 
 import { leases, leaseUpgrade, proposal } from '../leases.ts';
+import { reservations, reservationUpgrade } from '../reservations.ts';
 import { type Review, review, reviewers, signedReview, validVote } from '../review.ts';
 
 import { freezeCommand, prepareReturn, returnCommand, safety, safetyUpgrade } from '../safety.ts';
@@ -50,6 +51,7 @@ export function gateway(c: Config) {
     leaseUpgrade,
     'ALTER TABLE holds ADD COLUMN anchor TEXT; ALTER TABLE authorized_trials ADD COLUMN witness TEXT;',
     safetyUpgrade,
+    reservationUpgrade,
   ]);
   const budget = admission(db);
   const sample = observations(db);
@@ -57,6 +59,7 @@ export function gateway(c: Config) {
   const app = server(c.network ? 'gateway' : undefined);
   auditAccess(app, db);
   const authorizeClient = identities(app, db, c);
+  const booked = reservations(app, db, c, authorizeClient, budget, temporary.active);
   app.addHook('onClose', async () => db.close());
   const lookup = db.prepare(
     'SELECT scope,ref,units FROM operations WHERE scope=? AND ref=? AND units IS NOT NULL',
@@ -127,7 +130,7 @@ export function gateway(c: Config) {
 
   // Both the hold and each business write serialize on the gateway database.
   // A replay of a committed request returns its original result, never a second effect.
-  function commit(o: Operation, trialId?: string) {
+  function commit(o: Operation, trialId?: string, actor?: string) {
     const previous = oldRequest.get(o.scope, o.requestId);
     if (previous) {
       if (
@@ -137,6 +140,7 @@ export function gateway(c: Config) {
         previous.units !== (o.units ?? null)
       )
         throw new Problem(409, 'request_id_reused');
+      if (o.action === scopes[o.scope].risk) booked.replay(o, actor);
       return { seq: previous.seq, replayed: true };
     }
     const anchor = lookup.get(o.scope, o.ref);
@@ -147,7 +151,14 @@ export function gateway(c: Config) {
       if (!trialId) safetyMode.requireManaged(o.scope);
       if (!trialId && active.get(o.scope, o.action)?.n) throw new Problem(423, 'scoped_hold');
       exposure = exposureOf(o, Number(anchor.units));
-      if (!trialId) budget.check(o.scope, exposure, now, temporary.active(o.scope, now));
+      if (!trialId)
+        budget.check(
+          o.scope,
+          exposure,
+          now,
+          temporary.active(o.scope, now),
+          booked.allocate(o, actor, now),
+        );
     } else if (anchor) throw new Problem(409, 'duplicate_reference');
     const seq = insert.run(
       o.scope,
@@ -210,9 +221,9 @@ export function gateway(c: Config) {
     );
   });
   app.post('/v1/operations', async (req) => {
-    authorizeClient(req, (req.body as { scope?: unknown } | null)?.scope);
+    const actor = authorizeClient(req, (req.body as { scope?: unknown } | null)?.scope);
     const o = operation.parse(req.body);
-    return transaction(db, () => commit(o));
+    return transaction(db, () => commit(o, undefined, actor));
   });
   app.post('/v1/confirmations', async (req) => {
     authorizeClient(req, (req.body as { scope?: unknown } | null)?.scope);
@@ -249,6 +260,7 @@ export function gateway(c: Config) {
     const now = Date.now();
     return {
       ...budget.read(name, now),
+      reserved: booked.usage(name, now),
       temporary: temporary.active(name, now),
       safety: safetyMode.state(name),
       activeHolds: active.get(name, scopes[name].risk)?.n,

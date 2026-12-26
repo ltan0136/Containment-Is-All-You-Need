@@ -3,11 +3,14 @@ import { scope } from './contracts.ts';
 import { origin } from './http.ts';
 
 const config = localConfig();
-if (process.argv.length > 2) {
-  if (process.argv.length !== 4 || process.argv[2] !== '--autonomy')
-    throw Error('Usage: npm start -- [--autonomy SCOPE]');
-  config.autonomy = scope.parse(process.argv[3]);
-  console.log(`Temporary limits enabled for ${config.autonomy}`);
+for (let i = 2; i < process.argv.length; i += 2) {
+  const flag = process.argv[i];
+  if ((flag !== '--autonomy' && flag !== '--reserve') || !process.argv[i + 1])
+    throw Error('Usage: npm start -- [--autonomy SCOPE] [--reserve SCOPE]');
+  const feature = flag === '--reserve' ? 'reserve' : 'autonomy';
+  if (config[feature]) throw Error('Each feature is limited to one scope');
+  config[feature] = scope.parse(process.argv[i + 1]);
+  console.log(`${feature} enabled for ${config[feature]}`);
 }
 const lab = cluster(config, (name) =>
   console.error(`${name} exited. Other services are still running. Restart the stack to recover.`),

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { assets } from '../assets.ts';
 import { alert, type Config, id, receipt, ticket } from '../contracts.ts';
 import { requestRecheck } from '../control/evidence.ts';
 import { reconciler } from '../control/reconcile.ts';
@@ -11,6 +12,11 @@ import { signature } from '../review.ts';
 export function control(c: Config) {
   const store = repository(c);
   const app = server();
+  store.auditAccess(app);
+  app.get('/v1/assets', async (req) => {
+    authorize(req, c.tokens, 'observer', 'security', 'owner');
+    return assets(c);
+  });
   const cancel = schedule(c.interval, reconciler(c, store));
   app.addHook('onClose', async () => {
     cancel();

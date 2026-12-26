@@ -9,6 +9,10 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | Port | Method and path | Capability | Result |
 | --- | --- | --- | --- |
 | 8411 | POST `/v1/operations` | client | Commit or replay the original result |
+| 8411 | POST `/v1/clients` | registrar | Register a client with principal, scope, SHA-256 digest and expiry in epoch milliseconds |
+| 8411 | GET `/v1/clients/{principal}` | registrar | Inspect expiry, scope and revocation |
+| 8411 | POST `/v1/clients/{principal}/revoke` | registrar | Revoke a client with an empty JSON object |
+| 8410 | GET `/v1/assets` | observer, owner or security | Read dependencies, local usage and active holds |
 | 8411 | GET `/v1/journal?after=0` | journal | Up to 100 records in ascending order |
 | 8411 | GET `/v1/records/{scope}/{ref}` | executor | Expected amount or count |
 | 8411 | POST `/v1/holds` | executor | Set an incident-specific hold |

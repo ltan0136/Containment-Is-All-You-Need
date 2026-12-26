@@ -90,6 +90,8 @@ Finish a scope's existing review before repeating the example for that scope. Us
 
 ## What to review
 
+[Operations](docs/operations.md) covers named business clients, expiry, revocation, asset dependencies and the read-only access audit.
+
 | Question | Implementation | Test |
 | --- | --- | --- |
 | Does a Wazuh-format alert belong to this source and business record? | [Source mapping](src/integrations/wazuh.ts) and [live validation](src/services/control.ts) | [Ingress tests](tests/ingress.test.ts) |

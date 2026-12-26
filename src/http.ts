@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import fastify, { type FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
+import { identify } from './audit.ts';
 import type { Config, Peer, Role, Tokens } from './contracts.ts';
 
 export class Problem extends Error {
@@ -16,7 +17,10 @@ export function authorize(req: FastifyRequest, tokens: Tokens, ...permitted: Rol
     const token = tokens[role];
     if (!token) continue;
     const expected = Buffer.from(`Bearer ${token}`);
-    if (supplied.length === expected.length && timingSafeEqual(supplied, expected)) return role;
+    if (supplied.length === expected.length && timingSafeEqual(supplied, expected)) {
+      identify(req, role);
+      return role;
+    }
   }
   throw new Problem(req.headers.authorization ? 403 : 401, 'unauthorized');
 }

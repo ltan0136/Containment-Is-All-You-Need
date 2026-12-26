@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { admission, admissionUpgrade, exposureOf } from '../admission.ts';
+import { auditAccess, auditUpgrade } from '../audit.ts';
 import {
   type Config,
   type Hold,
@@ -14,6 +15,7 @@ import {
 } from '../contracts.ts';
 import { database, transaction } from '../db.ts';
 import { authorize, Problem, server } from '../http.ts';
+import { identities, identityUpgrade } from '../identity.ts';
 
 import { reviewers, signedReview, validVote } from '../review.ts';
 
@@ -35,9 +37,12 @@ export function gateway(c: Config) {
   const db = database(c.dir, 'gateway', schema, [
     admissionUpgrade,
     'CREATE TABLE authorized_trials(id TEXT PRIMARY KEY REFERENCES holds(id),proof TEXT NOT NULL) STRICT;',
+    auditUpgrade + identityUpgrade,
   ]);
   const budget = admission(db);
   const app = server();
+  auditAccess(app, db);
+  const authorizeClient = identities(app, db, c);
   app.addHook('onClose', async () => db.close());
   const lookup = db.prepare(
     'SELECT scope,ref,units FROM operations WHERE scope=? AND ref=? AND units IS NOT NULL',
@@ -105,7 +110,7 @@ export function gateway(c: Config) {
   }
 
   app.post('/v1/operations', async (req) => {
-    authorize(req, c.tokens, 'client');
+    authorizeClient(req, (req.body as { scope?: unknown } | null)?.scope);
     const o = operation.parse(req.body);
     return transaction(db, () => commit(o));
   });
@@ -118,7 +123,8 @@ export function gateway(c: Config) {
   });
   app.get('/v1/budgets/:scope', async (req) => {
     authorize(req, c.tokens, 'executor');
-    return budget.read(z.object({ scope }).parse(req.params).scope, Date.now());
+    const name = z.object({ scope }).parse(req.params).scope;
+    return { ...budget.read(name, Date.now()), activeHolds: active.get(name, scopes[name].risk)?.n };
   });
   app.get('/v1/journal', async (req) => {
     authorize(req, c.tokens, 'journal');

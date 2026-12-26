@@ -20,6 +20,8 @@ See the [threat model](docs/threat-model.md) for capabilities and acceptance cri
 
 ## Failure boundaries
 
+The bootstrap client can operate in any registered scope. Use [named, expiring credentials](docs/operations.md) for scoped callers. The registrar is trusted to issue and revoke clients, with no authority to release a hold. Access logs are local response records and can have crash gaps.
+
 Existing holds persist if the controller fails. New detections may wait in the detector outbox. There is a window before a new hold is applied. The demo deliberately executes three synthetic jobs before detection. The exercise does not prevent earlier disclosure or reverse a transfer.
 
 There is one process per service, no multi-host agreement protocol, no automated resolution of conflicting evidence and no backup service. The immutable ledger models one authoritative observation per reference. Conflicting replacements are rejected. The caller must escalate rejected submissions separately. An accounting writer can append a financial correction. The ledger authenticates the role and binds the ticket to the original receipt. It cannot independently verify that a real correction happened. A security recheck and two fresh approvals are still required. Delivery counts cannot be adjusted.

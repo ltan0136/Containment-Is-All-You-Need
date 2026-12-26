@@ -77,7 +77,7 @@ npm run operator -- viewer
 
 Open [the local console](http://127.0.0.1:8410/) and paste the local observer token. The console is in Chinese. It polls read-only endpoints, shows the two records and exports the selected timeline. The token stays in memory for the page session.
 
-The example prints an incident ID and versioned commands. Inspect the evidence, then use the security and owner commands printed by the CLI. Each reviewer must submit the displayed version. Refresh the incident after any stale-version response. Approvals expire after five minutes.
+The example prints an incident ID and versioned commands. Inspect the evidence and independently check the scope exposure total. Each reviewer must supply the current version and confirmed total. The [gateway verifies two signatures](docs/reviews.md) over the same business impact. Refresh after any stale response. Approvals expire after five minutes.
 
 ```sh
 npm run operator -- list

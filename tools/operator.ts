@@ -31,8 +31,9 @@ switch (cmd) {
     console.log(`${x.id}  ${x.scope}  ${x.action}  ${x.state}
 Inspect the record before each approval:
 npm run operator -- inspect ${x.id}
-npm run operator -- security ${x.id} ${x.version}
-npm run operator -- owner ${x.id} ${x.version + 1}`);
+Check the independent scope total in ${x.review?.unit} before signing:
+npm run operator -- security ${x.id} ${x.version} ${x.review?.exposure}
+npm run operator -- owner ${x.id} ${x.version + 1} ${x.review?.exposure}`);
     break;
   }
   case 'list':
@@ -76,14 +77,38 @@ npm run operator -- owner ${x.id} ${x.version + 1}`);
   }
   case 'security':
   case 'owner': {
-    const response = await vote(cfg, { id: id.parse(arg), version: Number(extra) }, cmd);
+    const current = await call(cfg, 'control', cmd, `/v1/incidents/${id.parse(arg)}`);
+    const x = (current.data as { x?: Incident }).x;
+    if (
+      !x?.review ||
+      x.id !== arg ||
+      x.review.id !== arg ||
+      x.scope !== x.review.scope ||
+      x.action !== x.review.action ||
+      x.ref !== x.review.ref ||
+      x.review.units !== x.expected ||
+      x.actual !== x.expected ||
+      x.review.deadline !== x.deadline ||
+      x.review.deadline <= Date.now() ||
+      x.review.deadline > Date.now() + cfg.approvalMs ||
+      x.review.signals !== (x.signalCount ?? 1) ||
+      x.review.ticket !== (x.adjustment?.ticket ?? null) ||
+      x.state !== 'review' ||
+      x.version !== Number(extra) ||
+      !value ||
+      Number(value) !== x.review.exposure
+    )
+      throw Error(
+        'Inspect the current review and supply VERSION and independently verified scope total',
+      );
+    const response = await vote(cfg, x, cmd);
     console.log(response.data);
     if (response.status !== 200) process.exitCode = 1;
     break;
   }
   default:
     console.error(
-      'Expected budget SCOPE | viewer | adjustment ID TICKET DELTA | recheck ID VERSION [TICKET] | example [scope] | list | inspect ID | security ID VERSION | owner ID VERSION',
+      'Expected budget SCOPE | viewer | adjustment ID TICKET DELTA | recheck ID VERSION [TICKET] | example [scope] | list | inspect ID | security ID VERSION EXPOSURE | owner ID VERSION EXPOSURE',
     );
     process.exitCode = 1;
 }

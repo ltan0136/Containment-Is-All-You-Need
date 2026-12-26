@@ -2,7 +2,19 @@ import { randomUUID } from 'node:crypto';
 import type { Alert, Config, Incident, Role } from '../contracts.ts';
 import { database, transaction } from '../db.ts';
 import { Problem } from '../http.ts';
+import { validVote } from '../review.ts';
 import { allowed, policyHash } from './policy.ts';
+
+const signalsUpgrade = `
+CREATE TABLE signals(signal_id TEXT PRIMARY KEY,incident_id TEXT NOT NULL REFERENCES incidents(id),signal TEXT NOT NULL,source TEXT NOT NULL,at INTEGER NOT NULL) STRICT;
+INSERT INTO signals SELECT signal_id,id,signal,
+ CASE WHEN signal_id LIKE 'wz-%' THEN 'wazuh' ELSE 'detector' END,
+ json_extract(snapshot,'$.created') FROM incidents;
+CREATE INDEX signal_case ON signals(incident_id,at);
+CREATE INDEX open_target ON incidents(json_extract(snapshot,'$.scope'),json_extract(snapshot,'$.ref'),json_extract(snapshot,'$.action'))
+ WHERE state NOT IN ('closed','releasing');
+CREATE TRIGGER no_signal_update BEFORE UPDATE ON signals BEGIN SELECT RAISE(ABORT,'append-only'); END;
+CREATE TRIGGER no_signal_delete BEFORE DELETE ON signals BEGIN SELECT RAISE(ABORT,'append-only'); END;`;
 
 const schema = `
 CREATE TABLE incidents(
@@ -25,7 +37,11 @@ interface Entry {
   x: Incident;
 }
 export function repository(c: Config) {
-  const db = database(c.dir, 'control', schema);
+  const db = database(c.dir, 'control', schema, [signalsUpgrade]);
+  db.exec(
+    "UPDATE incidents SET due=0 WHERE state='review' AND json_extract(snapshot,'$.review') IS NULL",
+  );
+  const retain = db.prepare('INSERT INTO signals VALUES(?,?,?,?,?)');
   function audit(x: Incident, actor: Role, event: string) {
     db.prepare(
       'INSERT INTO history(incident_id,at,actor,event,snapshot,policy) VALUES(?,?,?,?,?,?)',
@@ -39,17 +55,55 @@ export function repository(c: Config) {
   function intake(a: Alert, source: 'detector' | 'wazuh' = 'detector') {
     const encoded = JSON.stringify(a);
     return transaction(db, () => {
-      const prior = db.prepare('SELECT id,signal FROM incidents WHERE signal_id=?').get(a.id);
+      const prior = db
+        .prepare('SELECT incident_id AS id,signal FROM signals WHERE signal_id=?')
+        .get(a.id);
       if (prior) {
         if (prior.signal !== encoded) throw new Problem(409, 'event_id_reused');
         return { id: prior.id, replayed: true };
       }
       if (!allowed('contain', 'detector', a)) throw new Problem(422, 'signal_outside_policy');
       const now = Date.now();
+      const open = db
+        .prepare(`SELECT id FROM incidents WHERE state NOT IN ('closed','releasing')
+        AND json_extract(snapshot,'$.scope')=? AND json_extract(snapshot,'$.ref')=?
+        AND json_extract(snapshot,'$.action')=? ORDER BY rowid LIMIT 1`)
+        .get(a.data.scope, a.data.ref, a.data.action);
+      if (open) {
+        const { x } = get(String(open.id));
+        retain.run(a.id, x.id, encoded, source, now);
+        const invalidate = x.state === 'review' || x.state === 'approved';
+        const next: Incident = {
+          ...x,
+          signalCount: (x.signalCount ?? 1) + 1,
+          updated: now,
+          version: x.version + 1,
+        };
+        if (invalidate)
+          Object.assign(next, {
+            state: 'checking',
+            approvals: [],
+            signatures: undefined,
+            review: undefined,
+            deadline: null,
+            due: now,
+            reason: 'new_signal',
+          });
+        db.prepare('UPDATE incidents SET snapshot=?,state=?,due=?,version=? WHERE id=?').run(
+          JSON.stringify(next),
+          next.state,
+          next.due,
+          next.version,
+          x.id,
+        );
+        audit(next, source, 'signal_correlated');
+        return { id: x.id, replayed: false };
+      }
       const x: Incident = {
         ...a.data,
         id: randomUUID(),
         alertId: a.id,
+        signalCount: 1,
         state: 'queued',
         version: 1,
         created: now,
@@ -71,6 +125,7 @@ export function repository(c: Config) {
         x.due,
         x.version,
       );
+      retain.run(a.id, x.id, encoded, source, now);
       audit(x, source, x.reason);
       return { id: x.id, replayed: false };
     });
@@ -96,18 +151,23 @@ export function repository(c: Config) {
       return x;
     });
   }
-  function approve(id: string, role: Role, version: number) {
+  function approve(id: string, role: Role, version: number, proof?: string) {
     const { x, signal } = get(id);
     if (x.version !== version) throw new Problem(409, 'stale_version');
     if ((role !== 'owner' && role !== 'security') || !allowed('approve', role, signal, x)) {
       audit(x, role, 'approval_denied');
       throw new Problem(409, 'approval_not_allowed');
     }
+    if (!x.review || !proof || !validVote(c, role, x.review, proof)) {
+      audit(x, role, 'signature_denied');
+      throw new Problem(409, 'invalid_review_signature');
+    }
     const approvals = [...x.approvals, role] as Incident['approvals'];
     return change(
       x,
       {
         approvals,
+        signatures: { ...x.signatures, [role]: proof },
         state: approvals.length === 2 ? 'approved' : 'review',
         due: approvals.length === 2 ? Date.now() : (x.deadline ?? 0),
       },
@@ -126,6 +186,12 @@ export function repository(c: Config) {
   function detail(id: string) {
     return {
       ...get(id),
+      signals: db
+        .prepare(
+          'SELECT signal_id,source,at,signal FROM signals WHERE incident_id=? ORDER BY rowid DESC LIMIT 100',
+        )
+        .all(id)
+        .map((row) => ({ ...row, signal: JSON.parse(String(row.signal)) })),
       history: db
         .prepare(
           'SELECT seq,at,actor,event,snapshot,policy FROM history WHERE incident_id=? ORDER BY seq DESC LIMIT 200',

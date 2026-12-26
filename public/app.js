@@ -16,6 +16,10 @@ const actions = {
   export_report: '报表外发',
 };
 const events = {
+  signal_correlated: '新告警已关联，证据独立保留',
+  new_signal: '新增证据，原审批失效',
+  signature_denied: '审批签名与当前复核内容不符',
+  review_upgrade: '需重新签署审批',
   adjustment_submitted: '已提交独立补充凭证，等待重新核验',
   adjustment_changed: '补充凭证发生变化，保留限制',
   trial_recheck_requested: '试运行失败后重新核验，原审批无效',
@@ -120,6 +124,21 @@ function drawDetail(record) {
   if (x.state === 'review') latest.append(el('span', `　审批窗口截止 ${clock(x.deadline)}`));
   const meta = el('div', undefined, 'meta');
   meta.append(el('code', `事件 ${x.id}　 /　 v${x.version}`), el('code', `业务 ${x.ref}`));
+  meta.append(el('code', `关联告警 ${x.signalCount ?? 1} 条`));
+  if (x.review) {
+    const labels = {
+      member_rows: '行会员记录',
+      cents: '分退款',
+      recipients: '人次触达',
+      external_copies: '份外发报表',
+    };
+    meta.append(
+      el(
+        'code',
+        `本范围累计 ${x.review.jobs} 笔敏感操作，共 ${x.review.exposure} ${labels[x.review.unit]}　/　签署版本 v${x.review.revision}`,
+      ),
+    );
+  }
   if (x.adjustment) {
     const a = x.adjustment;
     const sign = a.delta > 0 ? '+' : '';

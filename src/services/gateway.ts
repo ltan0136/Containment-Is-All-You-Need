@@ -15,6 +15,9 @@ import {
 import { database, transaction } from '../db.ts';
 import { authorize, Problem, server } from '../http.ts';
 
+import { reviewers, signedReview, validVote } from '../review.ts';
+
+const command = z.strictObject({ target: hold, ref: key, approval: signedReview.optional() });
 const schema = `
 CREATE TABLE operations(
  seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -29,7 +32,10 @@ CREATE TABLE holds(
 CREATE INDEX active_holds ON holds(scope,action) WHERE released=0;`;
 
 export function gateway(c: Config) {
-  const db = database(c.dir, 'gateway', schema, [admissionUpgrade]);
+  const db = database(c.dir, 'gateway', schema, [
+    admissionUpgrade,
+    'CREATE TABLE authorized_trials(id TEXT PRIMARY KEY REFERENCES holds(id),proof TEXT NOT NULL) STRICT;',
+  ]);
   const budget = admission(db);
   const app = server();
   app.addHook('onClose', async () => db.close());
@@ -142,21 +148,41 @@ export function gateway(c: Config) {
   });
   app.post('/v1/releases', async (req) => {
     authorize(req, c.tokens, 'release');
-    const { target: h, ref } = z.strictObject({ target: hold, ref: key }).parse(req.body);
+    const { target: h, ref, approval } = command.parse(req.body);
     return transaction(db, () => {
       const prior = requireSame(h);
-      if (prior.released) return prior;
-      if (!db.prepare('SELECT 1 FROM trials WHERE id=? AND ref=?').get(h.id, ref))
+      if (
+        !approval ||
+        approval.review.ref !== ref ||
+        db.prepare('SELECT proof FROM authorized_trials WHERE id=?').get(h.id)?.proof !==
+          JSON.stringify(approval)
+      )
         throw new Problem(409, 'trial_required');
+      if (prior.released) return prior;
       db.prepare('UPDATE holds SET released=1 WHERE id=?').run(h.id);
       return read(h.id);
     });
   });
   app.post('/v1/trials', async (req) => {
     authorize(req, c.tokens, 'executor');
-    const { target, ref } = z.strictObject({ target: hold, ref: key }).parse(req.body);
+    const { target, ref, approval } = command.parse(req.body);
     return transaction(db, () => {
       if (requireSame(target).released) throw new Problem(409, 'inactive_hold');
+      if (!approval) throw new Problem(409, 'signed_review_required');
+      const { review: r, signatures } = approval;
+      const totals = budget.read(target.scope, Date.now()).usage;
+      if (
+        r.id !== target.id ||
+        r.scope !== target.scope ||
+        r.action !== target.action ||
+        r.ref !== ref ||
+        r.deadline <= Date.now() ||
+        r.units !== lookup.get(target.scope, ref)?.units ||
+        r.exposure !== totals.volume ||
+        r.jobs !== totals.jobs ||
+        !reviewers.every((role) => validVote(c, role, r, signatures[role]))
+      )
+        throw new Problem(409, 'unverified_review');
       const requestId = randomUUID();
       const input = { scope: target.scope, action: target.action, ref, requestId };
       // Only this savepoint can exercise the restricted insert. No real external effect is allowed here.
@@ -173,7 +199,9 @@ export function gateway(c: Config) {
         commit(input);
       } catch (e) {
         if (e instanceof Problem && e.message === 'scoped_hold') {
-          db.prepare('INSERT OR IGNORE INTO trials VALUES(?,?)').run(target.id, ref);
+          db.prepare(
+            'INSERT INTO authorized_trials VALUES(?,?) ON CONFLICT(id) DO UPDATE SET proof=excluded.proof',
+          ).run(target.id, JSON.stringify(approval));
           return { id: target.id, ref, rolledBack: true, stillBlocked: true };
         }
         throw e;

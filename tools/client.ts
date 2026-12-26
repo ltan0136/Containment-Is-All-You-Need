@@ -4,6 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { type Config, type Incident, type Scope, scopes } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
 
+import { signReview } from '../src/reviewer-keys.ts';
 export function client(c: Config, scope: Scope, ref: string, units: number) {
   const profile = scopes[scope];
   const send = (risk: boolean, requestId = randomUUID() as string, reference = ref) =>
@@ -41,10 +42,13 @@ export function client(c: Config, scope: Scope, ref: string, units: number) {
 }
 export function vote(
   c: Config,
-  x: Pick<Incident, 'id' | 'version'>,
+  x: Pick<Incident, 'id' | 'version' | 'review'>,
   role: 'security' | 'owner' | 'observer',
 ) {
-  return call(c, 'control', role, `/v1/incidents/${x.id}/approvals`, { version: x.version });
+  return call(c, 'control', role, `/v1/incidents/${x.id}/approvals`, {
+    version: x.version,
+    proof: role !== 'observer' && x.review ? signReview(c.dir, role, x.review) : undefined,
+  });
 }
 export async function approveBoth(c: Config, x: Incident) {
   const first = await vote(c, x, 'security');

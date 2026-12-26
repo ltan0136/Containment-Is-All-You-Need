@@ -111,7 +111,7 @@ test('v1 migration counts old jobs and the cumulative bound survives rolling exp
   }
 });
 
-test('a hold writer cannot retire even a tried case and release authority alone cannot skip a trial', async (t) => {
+test('a hold writer cannot sign a trial and release authority alone cannot skip a trial', async (t) => {
   const { c, lab, dispose } = fixture();
   t.after(dispose);
   await lab.start('gateway');
@@ -123,7 +123,7 @@ test('a hold writer cannot retire even a tried case and release authority alone 
   assert.equal((await call(c, 'gateway', 'release', '/v1/holds', target)).status, 403);
   assert.equal((await call(c, 'gateway', 'release', '/v1/releases', body)).status, 409);
   assert.equal((await call(c, 'gateway', 'release', '/v1/trials', body)).status, 403);
-  assert.equal((await call(c, 'gateway', 'executor', '/v1/trials', body)).status, 200);
+  assert.equal((await call(c, 'gateway', 'executor', '/v1/trials', body)).status, 409);
   assert.equal((await call(c, 'gateway', 'executor', '/v1/releases', body)).status, 403);
   assert.equal(
     (await call(c, 'gateway', 'release', '/v1/releases', { ...body, ref: 'different' })).status,

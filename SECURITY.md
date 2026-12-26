@@ -34,6 +34,8 @@ The [direct takeover channel](docs/takeover.md) can freeze sensitive requests du
 
 [Site reporting](docs/federation.md) uses distinct signing keys on loopback. A report attests to a peer’s claim and cannot prove that the peer is honest. The watcher applies a two-report policy. Its local proposer credential remains subject to independent gateway checks even if the watcher is compromised. No site receives another gateway’s credentials.
 
+The [outlet queue](docs/degraded-service.md) persists provisional core requests under separate limits. A 202 response cannot justify settlement or fulfillment. Protect the local queue as sensitive data and check ambiguous outcomes against the authoritative journal before acting.
+
 Existing holds persist if the controller fails. New detections may wait in the detector outbox. There is a window before a new hold is applied. The demo deliberately executes three synthetic jobs before detection. The exercise does not prevent earlier disclosure or reverse a transfer.
 
 There is one process per service, no multi-host agreement protocol, no automated resolution of conflicting evidence and no backup service. The immutable ledger models one authoritative observation per reference. Conflicting replacements are rejected. The caller must escalate rejected submissions separately. An accounting writer can append a financial correction. The ledger authenticates the role and binds the ticket to the original receipt. It cannot independently verify that a real correction happened. A security recheck and two fresh approvals are still required. Delivery counts cannot be adjusted.

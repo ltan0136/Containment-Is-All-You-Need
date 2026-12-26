@@ -72,6 +72,13 @@ jobs:
           docker compose run --rm --no-deps exercise prepare
           docker compose stop control
           docker compose run --rm --no-deps exercise offline
+          docker compose stop gateway
+          docker compose run --rm --no-deps exercise intake
+          docker compose stop shop
+          docker compose up -d --wait --wait-timeout 90 shop
+          docker compose run --rm --no-deps exercise intake
+          docker compose up -d --wait --wait-timeout 90 gateway
+          docker compose run --rm --no-deps exercise settle
           docker compose up -d --wait --wait-timeout 90 control
           docker compose run --rm --no-deps exercise recover
   telemetry:

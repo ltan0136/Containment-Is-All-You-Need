@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { setTimeout as pause } from 'node:timers/promises';
 import type { Config } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
 import { fingerprint } from '../src/identity.ts';
@@ -24,7 +25,52 @@ async function post(kind: 'sales' | 'exports', key: string) {
   });
   return { status: r.status, data: await r.json() };
 }
+async function pending(submit = false) {
+  const r = await fetch(`http://shop:8413/v1/intake${submit ? '' : '/outage-order'}`, {
+    method: submit ? 'POST' : 'GET',
+    redirect: 'error',
+    signal: AbortSignal.timeout(6000),
+    headers: {
+      authorization: `Bearer ${front}`,
+      ...(submit ? { 'content-type': 'application/json' } : {}),
+    },
+    body: submit
+      ? JSON.stringify({ ref: 'outage-order', requestId: 'outage-order', units: 2200 })
+      : undefined,
+  });
+  return { status: r.status, data: await r.json() };
+}
 switch (process.argv[2]) {
+  case 'intake': {
+    assert.equal((await post('exports', 'no-provisional-export')).status, 503);
+    const result = await pending(true);
+    assert.equal(result.status, 202);
+    assert.equal(result.data.state, 'pending');
+    assert.equal(result.data.seq, null);
+    assert.equal((await pending(true)).status, 202);
+    break;
+  }
+  case 'settle': {
+    let result = await pending();
+    for (let i = 0; i < 60 && result.data.state === 'pending'; i++) {
+      await pause(500);
+      result = await pending();
+    }
+    assert.equal(result.status, 200);
+    assert.equal(result.data.state, 'committed');
+    assert.equal((await pending(true)).data.seq, result.data.seq);
+    const proof = await call(c, 'gateway', 'client', '/v1/confirmations', {
+      scope: 'store-A17',
+      action: 'checkout',
+      requestId: 'outage-order',
+      ref: 'outage-order',
+      units: 2200,
+    });
+    assert.equal(proof.status, 200);
+    assert.deepEqual(proof.data, { seq: result.data.seq, replayed: true });
+    assert.equal((await post('exports', 'still-held')).status, 423);
+    break;
+  }
   case 'otlp': {
     const a = client(c, 'store-A17', 'telemetry', 1700);
     assert.equal((await a.core()).status, 200);
@@ -87,6 +133,6 @@ switch (process.argv[2]) {
     break;
   }
   default:
-    throw Error('Expected prepare, offline or recover');
+    throw Error('Unknown exercise phase');
 }
 console.log('Container check passed', process.argv[2]);

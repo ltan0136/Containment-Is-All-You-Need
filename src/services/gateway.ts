@@ -187,6 +187,16 @@ export function gateway(c: Config) {
     const o = operation.parse(req.body);
     return transaction(db, () => commit(o));
   });
+  app.post('/v1/confirmations', async (req) => {
+    authorizeClient(req, (req.body as { scope?: unknown } | null)?.scope);
+    const o = operation.parse(req.body);
+    if (o.action !== scopes[o.scope].core) throw new Problem(400, 'expected_core');
+    const prior = oldRequest.get(o.scope, o.requestId);
+    if (!prior) throw new Problem(404, 'unknown_request');
+    if (prior.ref !== o.ref || prior.units !== o.units || prior.action !== o.action)
+      throw new Problem(409, 'receipt_mismatch');
+    return { seq: prior.seq, replayed: true };
+  });
   app.get('/v1/records/:scope/:ref', async (req) => {
     authorize(req, c.tokens, 'executor');
     const p = z.object({ scope, ref: key }).parse(req.params);

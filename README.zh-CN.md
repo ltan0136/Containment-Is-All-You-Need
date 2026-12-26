@@ -78,6 +78,8 @@ npm run operator -- viewer
 
 运行 `npm run federation` 做[三站点联防演练](docs/federation.md)。三个独立网关只通过报告进程交换签名的压力信号。邻站无法直接停掉本地业务。所有进程都在同一台机器上，此实验不验证跨主机容灾。
 
+网关离线时，[业务端暂存机制](docs/degraded-service.md)只接收预先指定的核心业务请求。HTTP 202 表示已暂存。只有拿到网关对应的回执后才能认定完成，敏感操作不能排队。
+
 当前按三个阶段推进。
 
 1. **已知风险处置。** 本版覆盖已知行为规则、局部限制、业务连续性、审批与核验恢复。[容器集成演练](docs/telemetry.md)通过 Wazuh Agent、Manager 和 OpenTelemetry Collector 处理合成事件。真实历史记录仍需在授权和脱敏后独立对照。

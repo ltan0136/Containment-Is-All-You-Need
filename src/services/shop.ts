@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import type { Config } from '../contracts.ts';
+import type { Config, Scope } from '../contracts.ts';
 import { key } from '../contracts.ts';
 import { database } from '../db.ts';
 import { authorize, call, Problem, server } from '../http.ts';
+import { ack, intake, intakeUpgrade, receipts } from '../intake.ts';
 
 const sale = z.strictObject({
   requestId: key,
@@ -17,20 +18,30 @@ const batch = z.strictObject({
 
 // The shop mirrors receipts. The gateway journal is the sole business commit point.
 // A retry after response loss uses exactly the same key, even after a new hold.
-export function shop(c: Config, frontToken: string) {
+export function shop(c: Config, frontToken: string, name: Scope = 'store-A17') {
   const db = database(
     c.dir,
     'shop',
     `CREATE TABLE receipts(requestId TEXT PRIMARY KEY,seq INTEGER NOT NULL UNIQUE,ref TEXT NOT NULL,action TEXT NOT NULL,quantity INTEGER NOT NULL) STRICT;`,
+    [intakeUpgrade],
   );
   const app = server(c.network ? 'shop' : undefined);
-  app.addHook('onClose', async () => db.close());
-  const save = db.prepare('INSERT INTO receipts VALUES(?,?,?,?,?) ON CONFLICT(requestId) DO NOTHING');
+  let pending: ReturnType<typeof intake>;
+  try {
+    pending = intake(app, db, c, frontToken, name);
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+  if (name !== 'store-A17') return app;
+  const save = receipts(db);
   for (const action of ['checkout', 'export_members'] as const) {
     app.post(action === 'checkout' ? '/v1/sales' : '/v1/exports', async (req, res) => {
       authorize(req, { client: frontToken }, 'client');
       const input = action === 'checkout' ? sale.parse(req.body) : batch.parse(req.body);
       const { requestId, ref } = input;
+      if (pending.reserved(requestId, action === 'checkout' ? ref : undefined))
+        throw new Problem(409, 'intake_reserved');
       const effect = 'cents' in input ? { units: input.cents } : { quantity: input.rows };
       const r = await call(c, 'gateway', 'client', '/v1/operations', {
         scope: 'store-A17',
@@ -42,21 +53,10 @@ export function shop(c: Config, frontToken: string) {
       if (!r) throw new Problem(503, 'outcome_unknown');
       if ([400, 403, 409, 423].includes(r.status))
         return res.status(r.status).send({ error: 'operation_denied' });
-      const ack = z
-        .strictObject({ seq: z.number().int().positive(), replayed: z.boolean() })
-        .safeParse(r.data);
-      if (r.status !== 200 || !ack.success) throw new Problem(503, 'outcome_unknown');
-      const n = 'cents' in input ? input.cents : input.rows;
-      save.run(requestId, ack.data.seq, ref, action, n);
-      if (
-        !db
-          .prepare(
-            'SELECT 1 FROM receipts WHERE requestId=? AND seq=? AND ref=? AND action=? AND quantity=?',
-          )
-          .get(requestId, ack.data.seq, ref, action, n)
-      )
-        throw new Problem(409, 'receipt_conflict');
-      return ack.data;
+      const result = ack.safeParse(r.data);
+      if (r.status !== 200 || !result.success) throw new Problem(503, 'outcome_unknown');
+      save(requestId, result.data.seq, ref, action, 'cents' in input ? input.cents : input.rows);
+      return result.data;
     });
   }
   return app;

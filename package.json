@@ -1,6 +1,6 @@
 {
   "name": "containment-is-all-you-need",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Limit the blast radius of cyber incidents, keep essential services online, and verify recovery against independent evidence.",
   "private": true,
   "type": "module",
@@ -10,6 +10,7 @@
   "scripts": {
     "compare": "node tools/compare.ts",
     "benchmark": "node tools/benchmark.ts",
+    "safety": "node tools/safety.ts",
     "agent": "node tools/agent.ts",
     "advise": "node tools/advise.ts",
     "provision": "node tools/provision.ts",

@@ -115,6 +115,8 @@ Use `npm run compare` for a [matched replay of single and cooperating decision a
 
 Starting with gateway schema v7, [independent ledger confirmation](docs/witness.md) binds every new recovery trial to the enrolled peer and original business reference.
 
+The [direct takeover channel](docs/takeover.md) preserves essential service under an untrusted controller. An operator can freeze a sensitive action without it and return authority only after a new witnessed decision.
+
 ## Scope
 
 The [telemetry integration](docs/telemetry.md) combines a Wazuh agent and manager with an OpenTelemetry Collector on internal networks. Its isolated synthetic exercise is separate from the default local stack.

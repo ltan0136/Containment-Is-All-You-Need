@@ -8,6 +8,10 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 
 | Port | Method and path | Capability | Result |
 | --- | --- | --- | --- |
+| 8411 | GET `/v1/safety/{scope}` | guardian | Direct scope status, generation and impact |
+| 8411 | POST `/v1/safety/freeze` | guardian | [Security-signed takeover](takeover.md) |
+| 8411 | POST `/v1/safety/prepare` | guardian | Prepare return facts for one scope and reference |
+| 8411 | POST `/v1/safety/resume` | guardian | Return after two signatures, a ledger match and a trial |
 | 8411 | POST `/v1/operations` | client | Commit or replay the original result |
 | 8411 | POST `/v1/clients` | registrar | Register a client with principal, scope, SHA-256 digest and expiry in epoch milliseconds |
 | 8411 | GET `/v1/clients/{principal}` | registrar | Inspect expiry, scope and revocation |

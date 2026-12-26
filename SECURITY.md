@@ -30,6 +30,8 @@ The bootstrap client can operate in any registered scope. Use [named, expiring c
 
 [Independent ledger confirmation](docs/witness.md) is required before a new gateway trial. Reviewers, the ledger and local deployment must protect distinct signing keys. The ledger signature confirms a receipt match. A dishonest, enrolled ledger remains a trust dependency.
 
+The [direct takeover channel](docs/takeover.md) can freeze sensitive requests during controller loss. The signed local order has no time-based release. Changing generations invalidates stale incident authorizations. Returning control requires an operator decision about the state of the controller that software here cannot establish on its own.
+
 Existing holds persist if the controller fails. New detections may wait in the detector outbox. There is a window before a new hold is applied. The demo deliberately executes three synthetic jobs before detection. The exercise does not prevent earlier disclosure or reverse a transfer.
 
 There is one process per service, no multi-host agreement protocol, no automated resolution of conflicting evidence and no backup service. The immutable ledger models one authoritative observation per reference. Conflicting replacements are rejected. The caller must escalate rejected submissions separately. An accounting writer can append a financial correction. The ledger authenticates the role and binds the ticket to the original receipt. It cannot independently verify that a real correction happened. A security recheck and two fresh approvals are still required. Delivery counts cannot be adjusted.

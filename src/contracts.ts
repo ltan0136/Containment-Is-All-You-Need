@@ -99,6 +99,7 @@ export const roles = [
   'otel',
   'analyst',
   'proposer',
+  'guardian',
   'journal',
   'receipt_reader',
   'client',

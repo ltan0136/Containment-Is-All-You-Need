@@ -11,6 +11,7 @@ import {
   key,
   type Operation,
   operation,
+  type Scope,
   scope,
   scopes,
 } from '../contracts.ts';
@@ -18,9 +19,10 @@ import { database, transaction } from '../db.ts';
 import { authorize, Problem, server } from '../http.ts';
 import { identities, identityUpgrade } from '../identity.ts';
 
-import { leases, leaseUpgrade } from '../leases.ts';
+import { leases, leaseUpgrade, proposal } from '../leases.ts';
 import { reviewers, signedReview, validVote } from '../review.ts';
 
+import { freezeCommand, prepareReturn, returnCommand, safety, safetyUpgrade } from '../safety.ts';
 import { attestation, awaitIssuance, witnessed } from '../witness.ts';
 
 const anchoredHold = hold.safeExtend({ ref: key });
@@ -47,6 +49,7 @@ export function gateway(c: Config) {
     'CREATE INDEX observation_window ON operations(scope,action,at);',
     leaseUpgrade,
     'ALTER TABLE holds ADD COLUMN anchor TEXT; ALTER TABLE authorized_trials ADD COLUMN witness TEXT;',
+    safetyUpgrade,
   ]);
   const budget = admission(db);
   const sample = observations(db);
@@ -64,6 +67,17 @@ export function gateway(c: Config) {
   const active = db.prepare(
     'SELECT count(*) AS n FROM holds WHERE scope=? AND action=? AND released=0',
   );
+  const safetyMode = safety(db, c, (name, ref, now) => {
+    const row = lookup.get(name, ref);
+    if (!row) throw new Problem(404, 'unknown_reference');
+    const usage = budget.read(name, now).usage;
+    return {
+      jobs: Number(usage.jobs),
+      exposure: Number(usage.volume),
+      activeHolds: Number(active.get(name, scopes[name].risk)?.n),
+      units: Number(row.units),
+    };
+  });
   const insert = db.prepare(
     'INSERT INTO operations(scope,ref,action,requestId,units,at,quantity,exposure) VALUES(?,?,?,?,?,?,?,?)',
   );
@@ -103,6 +117,7 @@ export function gateway(c: Config) {
     let exposure: number | null = null;
     if (o.action === scopes[o.scope].risk) {
       if (!anchor) throw new Problem(409, 'missing_reference');
+      if (!trialId) safetyMode.requireManaged(o.scope);
       if (!trialId && active.get(o.scope, o.action)?.n) throw new Problem(423, 'scoped_hold');
       exposure = exposureOf(o, Number(anchor.units));
       if (!trialId) budget.check(o.scope, exposure, now, temporary.active(o.scope, now));
@@ -120,6 +135,53 @@ export function gateway(c: Config) {
     return { seq, replayed: false };
   }
 
+  // Exercise the real insert in a savepoint. A second normal attempt must still be denied.
+  function probe(name: Scope, ref: string, id: string, reason: 'manual_takeover' | 'scoped_hold') {
+    const requestId = randomUUID();
+    const input = { scope: name, action: scopes[name].risk, ref, requestId };
+    db.exec('SAVEPOINT trial');
+    try {
+      const r = commit(input, id);
+      if (r.replayed || !oldRequest.get(name, requestId)) throw new Problem(409, 'trial_failed');
+    } finally {
+      db.exec('ROLLBACK TO trial; RELEASE trial');
+    }
+    if (oldRequest.get(name, requestId)) throw new Problem(409, 'trial_leaked');
+    try {
+      commit(input);
+    } catch (e) {
+      if (e instanceof Problem && e.message === reason) return;
+      throw e;
+    }
+    throw new Problem(409, 'restriction_bypassed');
+  }
+  app.get('/v1/safety/:scope', async (req) => {
+    authorize(req, c.tokens, 'guardian');
+    const name = z.object({ scope }).parse(req.params).scope;
+    return {
+      ...safetyMode.state(name),
+      ...budget.read(name, Date.now()),
+      activeHolds: active.get(name, scopes[name].risk)?.n,
+    };
+  });
+  app.post('/v1/safety/freeze', async (req) => {
+    authorize(req, c.tokens, 'guardian');
+    const data = freezeCommand.parse(req.body);
+    return transaction(db, () => safetyMode.enter(data, Date.now()));
+  });
+  app.post('/v1/safety/prepare', async (req) => {
+    authorize(req, c.tokens, 'guardian');
+    const { scope: name, ref } = prepareReturn.parse(req.body);
+    return transaction(db, () => safetyMode.draft(name, ref, Date.now()));
+  });
+  app.post('/v1/safety/resume', async (req) => {
+    authorize(req, c.tokens, 'guardian');
+    const data = returnCommand.parse(req.body);
+    await awaitIssuance(data.witness);
+    return transaction(db, () =>
+      safetyMode.resume(data, Date.now(), (name, ref, id) => probe(name, ref, id, 'manual_takeover')),
+    );
+  });
   app.post('/v1/operations', async (req) => {
     authorizeClient(req, (req.body as { scope?: unknown } | null)?.scope);
     const o = operation.parse(req.body);
@@ -138,7 +200,11 @@ export function gateway(c: Config) {
   });
   app.post('/v1/proposals', async (req) => {
     authorize(req, c.tokens, 'proposer');
-    return transaction(db, () => temporary.request(req.body, Date.now()));
+    const input = proposal.parse(req.body);
+    return transaction(db, () => {
+      safetyMode.requireManaged(input.scope);
+      return temporary.request(input, Date.now());
+    });
   });
   app.get('/v1/budgets/:scope', async (req) => {
     authorize(req, c.tokens, 'executor');
@@ -147,6 +213,7 @@ export function gateway(c: Config) {
     return {
       ...budget.read(name, now),
       temporary: temporary.active(name, now),
+      safety: safetyMode.state(name),
       activeHolds: active.get(name, scopes[name].risk)?.n,
     };
   });
@@ -165,6 +232,7 @@ export function gateway(c: Config) {
     authorize(req, c.tokens, 'executor');
     const h = anchoredHold.parse(req.body);
     return transaction(db, () => {
+      safetyMode.requireManaged(h.scope);
       // A late retry never reactivates a released command.
       db.prepare(
         'INSERT INTO holds(id,scope,action,anchor) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING',
@@ -189,6 +257,8 @@ export function gateway(c: Config) {
       )
         throw new Problem(409, 'trial_required');
       if (prior.released) return prior;
+      if ((approval.review.generation ?? 0) !== safetyMode.requireManaged(h.scope))
+        throw new Problem(409, 'stale_generation');
       db.prepare('UPDATE holds SET released=1 WHERE id=?').run(h.id);
       return read(h.id);
     });
@@ -205,6 +275,9 @@ export function gateway(c: Config) {
       const anchor = db.prepare('SELECT anchor FROM holds WHERE id=?').get(target.id)?.anchor;
       const totals = budget.read(target.scope, now).usage;
       if (
+        r.purpose !== undefined ||
+        r.activeHolds !== undefined ||
+        (r.generation ?? 0) !== safetyMode.requireManaged(target.scope) ||
         r.id !== target.id ||
         r.scope !== target.scope ||
         r.action !== target.action ||
@@ -217,31 +290,12 @@ export function gateway(c: Config) {
         !reviewers.every((role) => validVote(c, role, r, signatures[role]))
       )
         throw new Problem(409, 'unverified_review');
-      const requestId = randomUUID();
-      const input = { scope: target.scope, action: target.action, ref, requestId };
-      // Only this savepoint can exercise the restricted insert. No real external effect is allowed here.
-      db.exec('SAVEPOINT trial');
-      try {
-        const r = commit(input, target.id);
-        if (r.replayed || !oldRequest.get(target.scope, requestId))
-          throw new Problem(409, 'trial_failed');
-      } finally {
-        db.exec('ROLLBACK TO trial; RELEASE trial');
-      }
-      if (oldRequest.get(target.scope, requestId)) throw new Problem(409, 'trial_leaked');
-      try {
-        commit(input);
-      } catch (e) {
-        if (e instanceof Problem && e.message === 'scoped_hold') {
-          db.prepare(
-            'INSERT INTO authorized_trials(id,proof,witness) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET proof=excluded.proof,witness=excluded.witness',
-          ).run(target.id, JSON.stringify(approval), JSON.stringify(witness));
-          db.prepare('UPDATE holds SET anchor=? WHERE id=? AND anchor IS NULL').run(ref, target.id);
-          return { id: target.id, ref, rolledBack: true, stillBlocked: true };
-        }
-        throw e;
-      }
-      throw new Problem(409, 'hold_bypassed');
+      probe(target.scope, ref, target.id, 'scoped_hold');
+      db.prepare(
+        'INSERT INTO authorized_trials(id,proof,witness) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET proof=excluded.proof,witness=excluded.witness',
+      ).run(target.id, JSON.stringify(approval), JSON.stringify(witness));
+      db.prepare('UPDATE holds SET anchor=? WHERE id=? AND anchor IS NULL').run(ref, target.id);
+      return { id: target.id, ref, rolledBack: true, stillBlocked: true };
     });
   });
   return app;

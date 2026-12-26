@@ -133,19 +133,23 @@ export function reconciler(c: Config, store: Repository) {
     if (x.state !== 'approved') {
       const result = await call(c, 'gateway', 'executor', `/v1/budgets/${x.scope}`);
       if (result.status !== 200) throw Error('Missing impact evidence');
-      const usage = z
+      const status = z
         .object({
           scope: z.literal(x.scope),
           action: z.literal(x.action),
           usage: z.object({ jobs: z.number(), volume: z.number() }),
+          safety: z.object({ generation: z.number().int().nonnegative(), manual: z.boolean() }),
         })
-        .parse(result.data).usage;
+        .parse(result.data);
+      if (status.safety.manual) throw Error('Scope under manual control');
+      const usage = status.usage;
       const deadline = Date.now() + c.approvalMs;
       const facts = review.parse({
         ...target,
         ref: x.ref,
         deadline,
         revision: x.version + 1,
+        generation: status.safety.generation,
         units: expected,
         ticket: x.adjustment?.ticket ?? null,
         signals: x.signalCount ?? 1,

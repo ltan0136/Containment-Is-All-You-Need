@@ -4,9 +4,31 @@ Two synthetic depots, `depot-L01` and `depot-L02`, share the gateway, independen
 
 ```sh
 node --test tests/logistics.test.ts tests/intake.test.ts
+npm run logistics-drill
+npm run logistics-drill -- 120
 ```
 
 The [lab client](../tools/lab-logistics.ts) simulates several independent parties for these tests. No service receives all of those roles.
+
+![One outbound lane paused while stock still arrives and an unaffected parcel reaches its recipient](tour/warehouse.jpg)
+
+## Interrupt both depots
+
+The [drill](../tools/logistics-drill.ts) runs two local outlets on separate databases. Each queues four receipts while the gateway is offline, restarts its queue and checks the committed sequences directly after reconnecting. Next the gateway stops with two batches staged. The ledger still records courier and recipient observations for 14 parcels, including one changed destination. All services stop. The driver checks a copy of the stopped state against an external checkpoint and starts fresh processes in an isolated directory. It retries both original dispatches before starting the ledger and verifies the original tracking IDs.
+
+At the first depot the contradictory final scan survives a signed takeover and handback. At the other, three dispatches for the same lot trigger the normal detector and an OPA incident. Each depot rejects a previously approved request and 36 further proposals while restricted. Both continue to receive goods. Two fresh signatures, an independent receipt and a rollback trial allow the second depot to resume. The first remains in dispute.
+
+| Default run | L01 | L02 |
+| --- | ---: | ---: |
+| Online receipts committed | 36 / 36 | 36 / 36 |
+| Deferred receipts settled | 4 / 4 | 4 / 4 |
+| Total received, including two initial lots of 20 | 80 | 80 |
+| On hand | 72 | 60 |
+| Delivered | 0 | 20 |
+| In dispute | 8 | 0 |
+| Duplicate debits or effects while restricted | 0 | 0 |
+
+Each scope is independently checked against [the service objectives](resilience.md). The drill reads back every online lot, rechecks the journal, computes rolling and cumulative use and reconstructs inventory from recorded operations. The optional argument is a count of receipt rounds per depot from 36 to 120. These rounds run as fast as the local services respond. Only the original eight-scope study schedules rounds one second apart. A pass can include an ongoing dispute.
 
 ## Trace one lot
 

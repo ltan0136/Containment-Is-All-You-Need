@@ -19,10 +19,13 @@ export function exportTour() {
     hashes.push(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
     return `<script>${code}</script>`;
   }
-  const scripts = script('results.js') + script('tour.js');
+  const scripts = script('results.js') + script('view.js') + script('tour.js');
   return source('index.html')
     .replace('<link rel="stylesheet" href="tour.css">', () => `<style>${source('tour.css')}</style>`)
-    .replace(/<script src="results.js" defer><\/script>\s*<script src="tour.js" defer><\/script>/, '')
+    .replace(
+      /<script src="results.js" defer><\/script>\s*<script src="view.js" defer><\/script>\s*<script src="tour.js" defer><\/script>/,
+      '',
+    )
     .replace("script-src 'self'", `script-src ${hashes.join(' ')}`)
     .replace(
       /src="((?:continuity|warehouse)\.jpg)"/g,

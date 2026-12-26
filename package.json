@@ -1,6 +1,6 @@
 {
   "name": "containment-is-all-you-need",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Limit the blast radius of cyber incidents, keep essential services online, and verify recovery against independent evidence.",
   "private": true,
   "type": "module",

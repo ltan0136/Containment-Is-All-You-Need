@@ -1,5 +1,15 @@
 const data = globalThis.labResults;
 const labels = {
+  offline: ['离线分析', 'Offline analysis'],
+  studyHead: ['额度足够，业务条件也满足吗？', 'What can a quota miss?'],
+  studyText: [
+    '这组离线回放把连续三个额度窗口的请求集中在一处，另一处照常接单。箭头左侧只看额度。右侧还核对原单剩余可退金额，或核对内容版本和每位收件人的授权。',
+    'In this simulation, one site receives a surge over three quota windows. Its neighbor stays lightly loaded. The left number shows what happens with limits alone. The right adds checks on the refundable balance or on the content version and each recipient’s authorization.',
+  ],
+  studyRisk: [
+    '三类业务各有一笔风险请求满足所有业务条件，检查后仍获准。分次退款只在这组离线模拟中出现。数字代表获准处理的数量，实际交付还要核对回执。',
+    'One risky job in each domain met all the business conditions and still passed. Partial refunds are hypothetical. These figures count admissions. Delivery requires separate evidence.',
+  ],
   proof: ['银行与社交媒体', 'Banking and social media'],
   deliveryHead: ['提交之后，谁收到了？', 'What arrived after the gateway committed?'],
   deliveryDetail: [
@@ -137,6 +147,16 @@ const scenes = {
 };
 const commands = [
   ['npm ci --ignore-scripts', '按锁文件安装依赖', 'Install the pinned dependencies'],
+  [
+    'npm run reconcile',
+    '离线核对报表、群发和包裹回执',
+    'Compare independent receipts with local charges offline',
+  ],
+  [
+    'npm run business:compare',
+    '用四种策略对照风险量与正常业务延误',
+    'Compare risky admissions and delays under four policies',
+  ],
   ['npm run doctor', '离线检查运行环境和策略', 'Check the runtime and policy offline'],
   [
     'npm run resilience',
@@ -166,10 +186,21 @@ const commands = [
   ['npm run check', '运行类型检查、静态检查和自动化测试', 'Run type checks, lint and tests'],
 ];
 const $ = (id) => document.getElementById(id);
-let language = new URLSearchParams(location.search).get('lang') === 'en' ? 1 : 0;
-let current = 'export_report';
-let mode = 'pressure';
-let step = 'start';
+const view = globalThis.tourView;
+const readView = () => view.read(location, Object.keys(scenes));
+const initial = readView();
+let language = initial.lang === 'en' ? 1 : 0;
+let current = initial.scene;
+let mode = initial.mode;
+let step = initial.step;
+function remember(section) {
+  const state = { lang: language ? 'en' : 'zh', scene: current, mode, step, section };
+  try {
+    history.replaceState(null, '', view.link(location.protocol, state));
+  } catch {
+    // A sandboxed preview can disallow URL edits. The controls still work.
+  }
+}
 const pick = (pair) => pair[language];
 const text = (zh, en) => pick([zh, en]);
 const format = (value) => value.toLocaleString(text('zh-CN', 'en-US'));
@@ -338,8 +369,8 @@ function showStock() {
   const [left, right] = d.sites;
   const story = {
     start: text(
-      `网关恢复后，${d.staged} 件包裹仍在等待揽收确认。重试两笔出库请求，重复扣货 ${d.duplicateDebits} 件。`,
-      `After restart, ${d.staged} parcels still await pickup evidence. Retrying both requests caused ${d.duplicateDebits} duplicate debits.`,
+      `网关恢复后，${d.staged} 件包裹仍在等待网关确认揽收。离线对账发现，其中 ${data.offline.waiting} 件已有匹配回执，${data.offline.disputed} 件存在争议。重试两笔出库请求，重复扣货 ${d.duplicateDebits} 件。`,
+      `After restart, ${d.staged} parcels still await gateway confirmation of pickup. Offline reconciliation already finds matching scans for ${data.offline.waiting} and a dispute over ${data.offline.disputed}. Retrying both requests caused ${d.duplicateDebits} duplicate debits.`,
     ),
     scans: text(
       `L01 有 ${left.scans.disputed} 件的签收目的地与清单不符，暂停新出库。L02 核对了 ${right.scans.delivered} 件的揽收和签收记录。`,
@@ -367,13 +398,52 @@ function showStock() {
     ),
   );
 }
+function showStudy() {
+  const { scenarios, windowSeconds } = data.offline;
+  $('studyGrid').replaceChildren();
+  const names = {
+    batch_refund: text('退款金额 · 分', 'Refunds · cents'),
+    broadcast: text('群发受众 · 人次', 'Broadcasts · recipients'),
+    export_report: text('外发报表 · 份', 'Reports · copies'),
+  };
+  for (const { action, risk, lost } of scenarios) {
+    const box = element('section');
+    const rows = element('dl');
+    for (const [key, pair] of [
+      [text('获准的风险业务量', 'Risk admitted'), risk],
+      [text('正常业务未完成量', 'Normal work left unserved'), lost],
+    ]) {
+      const value = element('dd');
+      value.append(
+        element('span', format(pair[0])),
+        element('span', ' → '),
+        element('strong', format(pair[1])),
+      );
+      rows.append(element('dt', key), value);
+    }
+    box.append(element('h3', names[action]), rows);
+    $('studyGrid').append(box);
+  }
+  const delayed = (key) => format(scenarios.find((row) => row.action === key).delayed);
+  const refund = delayed('batch_refund'),
+    copies = delayed('export_report'),
+    recipients = delayed('broadcast');
+  set(
+    'studyCost',
+    text(
+      `另一组回放中，预留的任务没有到达。一笔 ${refund} 分的退款、面向 ${recipients} 人的群发和 ${copies} 份报表都多等了 ${windowSeconds} 秒，之后才获准处理。`,
+      `In a separate run the reserved jobs never arrived. A refund of ${refund} cents, a broadcast to ${recipients} recipients and ${copies} report copies each waited an extra ${windowSeconds} seconds for admission.`,
+    ),
+  );
+}
 function render() {
   document.documentElement.lang = text('zh-CN', 'en');
   document.title = `Containment Is All You Need · ${text('实验导览', 'Lab guide')}`;
   for (const el of document.querySelectorAll('[data-i]')) el.textContent = pick(labels[el.dataset.i]);
   for (const el of document.querySelectorAll('[data-alt]')) el.alt = pick(labels[el.dataset.alt]);
-  set('language', text('English', '简体中文'));
-  $('language').lang = text('en', 'zh-CN');
+  $('language').setAttribute('aria-label', text('界面语言', 'Language'));
+  for (const button of $('language').children)
+    button.setAttribute('aria-pressed', String(button.dataset.lang === text('zh', 'en')));
   $('diagramLink').setAttribute('aria-label', text('放大系统结构图', 'Enlarge architecture diagram'));
   $('domains').setAttribute('aria-label', text('切换业务场景', 'Business scenario'));
   $('steps').setAttribute('aria-label', text('切换仓库对账时点', 'Custody timeline'));
@@ -388,6 +458,7 @@ function render() {
     button.addEventListener('click', () => {
       current = action;
       showScene();
+      remember('scenario');
     });
     $('domains').append(button);
   }
@@ -424,22 +495,69 @@ function render() {
   showScene();
   showReceipts();
   showStock();
+  showStudy();
   showCosts();
 }
 $('diagramLink').addEventListener('click', () => $('zoom').showModal());
 $('closeZoom').addEventListener('click', () => $('zoom').close());
-$('language').addEventListener('click', () => {
-  language = 1 - language;
-  render();
-});
+for (const button of $('language').children) {
+  button.addEventListener('click', () => {
+    const next = button.dataset.lang === 'en' ? 1 : 0;
+    if (next === language) return;
+    const sections = [...document.querySelectorAll('main > section')];
+    const previous = $(readView().section);
+    const visible = (el) => {
+      const rect = el.getBoundingClientRect();
+      return Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(0, rect.top));
+    };
+    // Keep an explicitly selected chapter while it is still in view.
+    const section =
+      sections.includes(previous) && visible(previous) >= innerHeight * 0.2
+        ? previous
+        : sections.reduce((a, b) => (visible(a) >= visible(b) ? a : b));
+    const top = section.getBoundingClientRect().top;
+    language = next;
+    render();
+    remember(section.id);
+    // A longer translation above the reader should not move them to a different chapter.
+    window.scrollBy(0, section.getBoundingClientRect().top - top);
+  });
+}
 for (const b of $('steps').children)
   b.addEventListener('click', () => {
     step = b.dataset.step;
     showStock();
+    remember('warehouse');
   });
 for (const button of $('modes').children)
   button.addEventListener('click', () => {
     mode = button.dataset.mode;
     showCosts();
+    remember('capacity');
   });
 render();
+function restoreSelection(target) {
+  const next = target.lang === 'en' ? 1 : 0;
+  if (language === next && current === target.scene && step === target.step && mode === target.mode)
+    return;
+  language = next;
+  current = target.scene;
+  step = target.step;
+  mode = target.mode;
+  render();
+}
+if (location.protocol === 'file:') {
+  // Keep ordinary in-page anchors and the skip link usable with a fragment-based view.
+  if (location.hash.includes('?')) $(initial.section).scrollIntoView();
+  window.addEventListener('hashchange', () => {
+    const target = readView();
+    if (location.hash.includes('?')) {
+      restoreSelection(target);
+      $(target.section).scrollIntoView();
+    } else {
+      remember(target.section);
+    }
+  });
+} else {
+  window.addEventListener('popstate', () => restoreSelection(readView()));
+}

@@ -11,8 +11,9 @@
 * {
   box-sizing: border-box;
 }
-html {
-  scroll-padding-top: 1rem;
+main,
+main > section {
+  scroll-margin-top: 6rem;
 }
 body {
   margin: 0;
@@ -59,6 +60,10 @@ button {
   margin: auto;
 }
 header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
 .nav,
@@ -101,16 +106,42 @@ footer a:hover,
   text-decoration: underline;
 }
 #language {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid #a4bdb7;
+  background: #f2f6f1;
+}
+.languageChoice {
+  position: relative;
   background: transparent;
-  min-height: 43px;
-  padding: 5px 18px;
-  border-radius: 8px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--ink);
   font-size: 15px;
   font-weight: 650;
-  border: 1px solid #9aafaf;
+  padding: 6px 15px;
+  min-height: 42px;
+  white-space: nowrap;
 }
-#language:hover {
-  background: #e3f4ed;
+.languageChoice:hover {
+  background: #d6ece1;
+}
+.languageChoice[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.languageChoice:focus-visible {
+  z-index: 1;
+  outline-offset: 1px;
+}
+@media (forced-colors: active) {
+  .languageChoice[aria-pressed="true"] {
+    border: 2px solid ButtonText;
+    text-decoration: underline;
+  }
 }
 .intro {
   padding: 51px 0 8px;
@@ -597,12 +628,23 @@ footer .frame {
   color: var(--ink);
   max-width: 88ch;
 }
+@media (max-height: 460px) {
+  header {
+    position: static;
+  }
+  main,
+  main > section {
+    scroll-margin-top: 1rem;
+  }
+}
+@media (max-width: 1050px) {
+  nav {
+    display: none;
+  }
+}
 @media (max-width: 880px) {
   #balance {
     grid-template-columns: 1fr;
-  }
-  nav {
-    display: none;
   }
   .comparison {
     grid-template-columns: 1fr;
@@ -630,9 +672,9 @@ footer .frame {
   .nav {
     min-height: 64px;
   }
-  #language {
+  .languageChoice {
     font-size: 14px;
-    padding: 7px 12px;
+    padding: 7px 10px;
   }
   .intro {
     padding-top: 30px;
@@ -769,5 +811,81 @@ footer .frame {
   #receipts h3,
   #balance h3 {
     font-size: 19px;
+  }
+}
+@media (max-width: 385px) {
+  .brand svg {
+    display: none;
+  }
+  .brand {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  .nav {
+    gap: 8px;
+  }
+  .languageChoice {
+    padding: 6px 8px;
+  }
+}
+
+#studyGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+#studyGrid section {
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: 12px;
+  background: white;
+}
+#studyGrid h3 {
+  font-size: 20px;
+  margin: 0;
+}
+#studyGrid dl {
+  margin: 0;
+}
+#studyGrid dt {
+  margin-top: 16px;
+  font-size: 15px;
+  color: var(--muted);
+}
+#studyGrid dd {
+  margin: 0;
+  font-size: clamp(19px, 2vw, 24px);
+  font-variant-numeric: tabular-nums;
+}
+#studyGrid dd strong {
+  color: var(--accent);
+}
+.studyCost {
+  padding: 14px 21px;
+  background: #fff0da;
+  border-left: 4px solid #c66306;
+  color: #804100;
+}
+@media (max-width: 880px) {
+  #studyGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  #studyGrid section {
+    padding: 16px;
+  }
+}
+
+@media (min-width: 380px) and (max-width: 880px) {
+  #studyGrid dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 12px;
+  }
+  #studyGrid dd {
+    text-align: right;
   }
 }

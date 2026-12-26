@@ -14,7 +14,8 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | 8411 | POST `/v1/holds` | executor | Set an incident-specific hold |
 | 8411 | GET `/v1/holds/{id}` | executor | Read local state and remaining hold count |
 | 8411 | POST `/v1/trials` | executor | Rollback-only operation and denial probe |
-| 8411 | POST `/v1/releases` | executor | Retire one hold ID |
+| 8411 | POST `/v1/releases` | release | Retire one tried hold ID |
+| 8411 | GET `/v1/budgets/{scope}` | executor | Read rolling and cumulative usage and ceilings |
 | 8412 | POST `/v1/receipts` | accounting | Commit the counterparty observation |
 | 8412 | GET `/v1/records/{scope}/{ref}` | receipt_reader | Observed amount or count |
 | 8412 | POST `/v1/adjustments` | accounting | Append a financial correction to an existing receipt |
@@ -60,7 +61,7 @@ The journal detector sends the following normalized envelope to `/v1/alerts`. ID
 
 The allowed rule depends on the registered scope. Accepted levels are 12–16. A scope cannot be a wildcard. A matching event ID can be replayed safely. The detector is a trusted input source and must ensure references are meaningful.
 
-The review body contains only the version displayed by the controller, for example `{"version":3}`. The role is derived from the token. A hold and a release take `{id,scope,action}` as their target. A trial takes `{target,ref}`. Those three endpoints are internal executor interfaces, used by the controller.
+The review body contains only the version displayed by the controller, for example `{"version":3}`. The role is derived from the token. A hold takes `{id,scope,action}`. A trial and release both take `{target,ref}` with that hold as target. The release credential is separate. See [local limits](local-limits.md) for the optional job quantity, trial receipts and migration.
 
 ## Interpreting failure
 
@@ -71,7 +72,7 @@ The review body contains only the version displayed by the controller, for examp
 | 404 | Unknown incident, hold or record |
 | 409 | Conflicting replay, stale review, unavailable transition or invalid reference |
 | 422 | Policy, time, business reference or evidence binding rejected |
-| 423 | A local restriction prevented a new sensitive job |
+| 423 | A scoped hold or a single, rolling or cumulative limit prevented a new job |
 | 503 | Intake or recheck could not verify a required record with a peer |
 
 A response with `replayed: true` returns an earlier result. It provides no authorization for another job. A timeout is inconclusive. Reconcile the original operation or request ID before acting again.

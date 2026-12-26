@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { admission, admissionUpgrade, exposureOf } from '../admission.ts';
 import {
   type Config,
   type Hold,
@@ -28,20 +29,21 @@ CREATE TABLE holds(
 CREATE INDEX active_holds ON holds(scope,action) WHERE released=0;`;
 
 export function gateway(c: Config) {
-  const db = database(c.dir, 'gateway', schema);
+  const db = database(c.dir, 'gateway', schema, [admissionUpgrade]);
+  const budget = admission(db);
   const app = server();
   app.addHook('onClose', async () => db.close());
   const lookup = db.prepare(
     'SELECT scope,ref,units FROM operations WHERE scope=? AND ref=? AND units IS NOT NULL',
   );
   const oldRequest = db.prepare(
-    'SELECT seq,ref,action,units FROM operations WHERE scope=? AND requestId=?',
+    'SELECT seq,ref,action,units,quantity FROM operations WHERE scope=? AND requestId=?',
   );
   const active = db.prepare(
     'SELECT count(*) AS n FROM holds WHERE scope=? AND action=? AND released=0',
   );
   const insert = db.prepare(
-    'INSERT INTO operations(scope,ref,action,requestId,units,at) VALUES(?,?,?,?,?,?)',
+    'INSERT INTO operations(scope,ref,action,requestId,units,at,quantity,exposure) VALUES(?,?,?,?,?,?,?,?)',
   );
   function read(id: string) {
     const row = db.prepare('SELECT * FROM holds WHERE id=?').get(id);
@@ -68,15 +70,20 @@ export function gateway(c: Config) {
       if (
         previous.action !== o.action ||
         previous.ref !== o.ref ||
+        previous.quantity !== (o.quantity ?? null) ||
         previous.units !== (o.units ?? null)
       )
         throw new Problem(409, 'request_id_reused');
       return { seq: previous.seq, replayed: true };
     }
     const anchor = lookup.get(o.scope, o.ref);
+    const now = Date.now();
+    let exposure: number | null = null;
     if (o.action === scopes[o.scope].risk) {
       if (!anchor) throw new Problem(409, 'missing_reference');
       if (!trialId && active.get(o.scope, o.action)?.n) throw new Problem(423, 'scoped_hold');
+      exposure = exposureOf(o, Number(anchor.units));
+      if (!trialId) budget.check(o.scope, exposure, now);
     } else if (anchor) throw new Problem(409, 'duplicate_reference');
     const seq = insert.run(
       o.scope,
@@ -84,7 +91,9 @@ export function gateway(c: Config) {
       o.action,
       o.requestId,
       o.units ?? null,
-      Date.now(),
+      now,
+      o.quantity ?? null,
+      exposure,
     ).lastInsertRowid;
     return { seq, replayed: false };
   }
@@ -100,6 +109,10 @@ export function gateway(c: Config) {
     const result = lookup.get(p.scope, p.ref);
     if (!result) throw new Problem(404, 'missing_order');
     return result;
+  });
+  app.get('/v1/budgets/:scope', async (req) => {
+    authorize(req, c.tokens, 'executor');
+    return budget.read(z.object({ scope }).parse(req.params).scope, Date.now());
   });
   app.get('/v1/journal', async (req) => {
     authorize(req, c.tokens, 'journal');
@@ -128,10 +141,13 @@ export function gateway(c: Config) {
     });
   });
   app.post('/v1/releases', async (req) => {
-    authorize(req, c.tokens, 'executor');
-    const h = hold.parse(req.body);
+    authorize(req, c.tokens, 'release');
+    const { target: h, ref } = z.strictObject({ target: hold, ref: key }).parse(req.body);
     return transaction(db, () => {
-      requireSame(h);
+      const prior = requireSame(h);
+      if (prior.released) return prior;
+      if (!db.prepare('SELECT 1 FROM trials WHERE id=? AND ref=?').get(h.id, ref))
+        throw new Problem(409, 'trial_required');
       db.prepare('UPDATE holds SET released=1 WHERE id=?').run(h.id);
       return read(h.id);
     });
@@ -156,8 +172,10 @@ export function gateway(c: Config) {
       try {
         commit(input);
       } catch (e) {
-        if (e instanceof Problem && e.message === 'scoped_hold')
+        if (e instanceof Problem && e.message === 'scoped_hold') {
+          db.prepare('INSERT OR IGNORE INTO trials VALUES(?,?)').run(target.id, ref);
           return { id: target.id, ref, rolledBack: true, stillBlocked: true };
+        }
         throw e;
       }
       throw new Problem(409, 'hold_bypassed');

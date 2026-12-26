@@ -101,6 +101,7 @@ export function verifyRows(trace: Attempt[], statuses: number[], rows: Record<st
       assert.equal(row.scope, scope);
       assert.equal(row.ref, ref);
       assert.equal(row.action, kind === 'core' ? scopes[scope].core : scopes[scope].risk);
+      if (kind === 'risk') assert.equal(row.exposure, trace[i].exposure);
       saved.delete(requestId);
     }
     return !!row;

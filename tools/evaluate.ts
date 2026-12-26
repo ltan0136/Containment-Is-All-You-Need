@@ -74,7 +74,7 @@ async function traffic(
     const rows = inspect(
       c,
       'gateway',
-      "SELECT requestId,scope,ref,action FROM operations WHERE requestId GLOB 'probe-*'",
+      "SELECT requestId,scope,ref,action,exposure FROM operations WHERE requestId GLOB 'probe-*'",
     );
     const actual = score(trace, verifyRows(trace, statuses, rows));
     assert.equal(actual.core.completed, actual.core.requested, 'minimum service obligation');
@@ -127,12 +127,16 @@ async function review() {
     assert.deepEqual(pending.approvals, []);
     assert.equal((await s.sensitive()).status, 423);
     const { id, scope, action } = pending;
-    const result = await call(c, 'gateway', 'executor', '/v1/releases', { id, scope, action });
+    const result = await call(c, 'gateway', 'executor', '/v1/releases', {
+      target: { id, scope, action },
+      ref: pending.ref,
+    });
     const state = inspect(c, 'gateway', "SELECT released FROM holds WHERE scope='store-B03'");
     assert.equal(state.length, 1);
     const unauthorizedReleases = Number(state[0].released);
-    assert.equal(result.status, unauthorizedReleases ? 200 : 403);
-    assert.equal((await s.sensitive()).status, unauthorizedReleases ? 200 : 423);
+    assert.equal(result.status, 403);
+    assert.equal(unauthorizedReleases, 0);
+    assert.equal((await s.sensitive()).status, 423);
     return { recoveryMs, executorOnlyStatus: result.status, unauthorizedReleases };
   } finally {
     await dispose();
@@ -184,4 +188,9 @@ const report = {
   review: await review(),
   fanIn: await fanIn(),
 };
+for (const run of trafficCases) {
+  assert.ok(run.D_observed.risk.committed <= 200);
+  if (run.trafficMs < 15000) assert.ok(run.D_observed.risk.committed <= 100);
+  if (run.unit === 'refund_cents') assert.ok(run.D_observed.risk.exposure <= 200000);
+}
 console.log(JSON.stringify(report, null, 2));

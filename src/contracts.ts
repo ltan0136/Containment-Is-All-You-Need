@@ -44,11 +44,26 @@ export const adjustment = z
 export type Adjustment = z.infer<typeof adjustment>;
 export type Receipt = z.infer<typeof receipt>;
 export const operation = z
-  .strictObject({ ...base, action, requestId: key, units: count.optional() })
+  .strictObject({
+    ...base,
+    action,
+    requestId: key,
+    units: count.optional(),
+    quantity: count.positive().optional(),
+  })
   .refine((o) => {
     const p = scopes[o.scope];
-    if (o.action === p.risk) return o.units === undefined;
-    return o.action === p.core && o.units !== undefined && (p.unit !== 'cents' || o.units > 0);
+    if (o.action === p.risk)
+      return (
+        o.units === undefined &&
+        (o.quantity === undefined || p.risk === 'export_members' || p.risk === 'export_report')
+      );
+    return (
+      o.action === p.core &&
+      o.quantity === undefined &&
+      o.units !== undefined &&
+      (p.unit !== 'cents' || o.units > 0)
+    );
   }, 'Unexpected action or units for this scope');
 export type Operation = z.infer<typeof operation>;
 export const hold = z
@@ -86,6 +101,7 @@ export const roles = [
   'accounting',
   'detector',
   'executor',
+  'release',
   'observer',
   'security',
   'owner',

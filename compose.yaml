@@ -28,6 +28,7 @@ services:
     volumes:
       - ./.guard/compose/ledger/config.json:/run/guard/config.json:ro
       - ./.guard/compose/ledger/state:/state
+      - ./.guard/compose/witness/witness.pem:/run/guard/witness.pem:ro
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8412/healthz').then(r=>process.exit(r.ok?0:1))"]
       interval: 5s

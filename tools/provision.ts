@@ -6,7 +6,7 @@ import { capabilities, localConfig } from '../src/cluster.ts';
 
 const root = resolve('.guard/compose');
 const operator = join(root, 'operator');
-const c = localConfig(operator);
+const c = localConfig(operator, false, join(root, 'witness'));
 function provision(name: string, data: object) {
   const dir = join(root, name);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -17,6 +17,7 @@ function provision(name: string, data: object) {
     const previous = JSON.parse(readFileSync(path, 'utf8'));
     const next = JSON.parse(value);
     if (isDeepStrictEqual(previous, next)) return;
+    if (!Object.hasOwn(previous, 'witnessKey')) previous.witnessKey = next.witnessKey;
     // Add newly enrolled roles only. Refuse any change to an existing value.
     if (
       !previous.tokens ||

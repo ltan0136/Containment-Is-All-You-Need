@@ -15,13 +15,14 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | 8410 | GET `/v1/assets` | observer, owner or security | Read dependencies, local usage and active holds |
 | 8411 | GET `/v1/journal?after=0` | journal | Up to 100 records in ascending order |
 | 8411 | GET `/v1/records/{scope}/{ref}` | executor | Expected amount or count |
-| 8411 | POST `/v1/holds` | executor | Set an incident-specific hold |
+| 8411 | POST `/v1/holds` | executor | Set an incident-specific hold with an immutable `ref` |
 | 8411 | GET `/v1/holds/{id}` | executor | Read local state and remaining hold count |
 | 8411 | POST `/v1/trials` | executor | Rollback-only operation and denial probe |
 | 8411 | POST `/v1/releases` | release | Retire one tried hold ID |
 | 8411 | GET `/v1/budgets/{scope}` | executor | Read rolling and cumulative usage and ceilings |
 | 8411 | GET `/v1/observations/{scope}` | analyst | Numeric aggregates from two adjacent windows, without identifiers or free text |
 | 8411 | POST `/v1/proposals` | proposer | Request a [temporary rolling limit](autonomy.md) with UUID `id`, `scope`, `request` set to `tighten`, epoch milliseconds `observedAt` and numeric `observation` |
+| 8412 | POST `/v1/attestations` | receipt_reader | Sign the receipt match for the exact review. [Required for trials](witness.md) |
 | 8412 | POST `/v1/receipts` | accounting | Commit the counterparty observation |
 | 8412 | GET `/v1/records/{scope}/{ref}` | receipt_reader | Observed amount or count |
 | 8412 | POST `/v1/adjustments` | accounting | Append a financial correction to an existing receipt |

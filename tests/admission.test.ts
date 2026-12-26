@@ -119,7 +119,10 @@ test('a hold writer cannot sign a trial and release authority alone cannot skip 
   await a.core();
   const target = { id: randomUUID(), scope: 'store-A17', action: 'export_members' };
   const body = { target, ref: 'sale' };
-  assert.equal((await call(c, 'gateway', 'executor', '/v1/holds', target)).status, 200);
+  assert.equal(
+    (await call(c, 'gateway', 'executor', '/v1/holds', { ...target, ref: 'sale' })).status,
+    200,
+  );
   assert.equal((await call(c, 'gateway', 'release', '/v1/holds', target)).status, 403);
   assert.equal((await call(c, 'gateway', 'release', '/v1/releases', body)).status, 409);
   assert.equal((await call(c, 'gateway', 'release', '/v1/trials', body)).status, 403);

@@ -131,6 +131,7 @@ export interface Incident extends Hold {
   version: number;
   approvals: ('security' | 'owner')[];
   review?: Review;
+  trialFailure?: 'unverified_witness' | 'gateway_rejected' | 'invalid_readback';
   signatures?: Partial<Record<Reviewer, string>>;
   signalCount?: number;
   expected: number | null;
@@ -151,6 +152,7 @@ export interface Config {
   ports: Record<Exclude<Service, 'detector'>, number>;
   tokens: Tokens;
   reviewKeys: Record<Reviewer, string>;
+  witnessKey: string;
   interval: number;
   timeout: number;
   approvalMs: number;

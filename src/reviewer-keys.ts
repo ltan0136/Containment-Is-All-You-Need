@@ -6,20 +6,23 @@ import { type Review, type Reviewer, reviewers, statement } from './review.ts';
 function path(dir: string, role: Reviewer) {
   return join(dir, `review-${role}.pem`);
 }
-export function enroll(dir: string) {
+export function enrollment(file: string, create = true) {
+  if (!create && !existsSync(file)) throw Error('Missing enrolled signing key');
+  if (!existsSync(file)) {
+    const pair = generateKeyPairSync('ed25519');
+    writeFileSync(file, pair.privateKey.export({ type: 'pkcs8', format: 'pem' }), {
+      mode: 0o600,
+      flag: 'wx',
+    });
+  }
+  const key = createPublicKey(readFileSync(file));
+  if (key.asymmetricKeyType !== 'ed25519') throw Error('Unexpected signing key type');
+  return key.export({ type: 'spki', format: 'pem' }).toString();
+}
+export function enroll(dir: string, create = true) {
   const keys = {} as Record<Reviewer, string>;
   for (const role of reviewers) {
-    const file = path(dir, role);
-    if (!existsSync(file)) {
-      const pair = generateKeyPairSync('ed25519');
-      writeFileSync(file, pair.privateKey.export({ type: 'pkcs8', format: 'pem' }), {
-        mode: 0o600,
-        flag: 'wx',
-      });
-    }
-    const key = createPublicKey(readFileSync(file));
-    if (key.asymmetricKeyType !== 'ed25519') throw Error('Unexpected review key type');
-    keys[role] = key.export({ type: 'spki', format: 'pem' }).toString();
+    keys[role] = enrollment(path(dir, role), create);
   }
   if (keys.security === keys.owner) throw Error('Reviewer keys must be distinct');
   return keys;

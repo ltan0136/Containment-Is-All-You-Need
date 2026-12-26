@@ -7,8 +7,10 @@ import type { DeliveryScope } from '../src/delivery-proof.ts';
 import { fixture } from '../tests/stack.ts';
 import { client } from './client.ts';
 import { inspectState } from './doctor.ts';
+import { drillEvidence } from './drill-evidence.ts';
 import { distribution, handles } from './lab-delivery.ts';
 import { feedback } from './lab-receipt.ts';
+import { reconcile } from './outcomes.ts';
 
 const scenarios = [
   ['desk-F06', 'new-report', 'match'],
@@ -154,7 +156,7 @@ async function run(enrolled: boolean) {
     const state = inspectState(c.dir);
     const db = new DatabaseSync(join(c.dir, 'gateway.sqlite'), { readOnly: true });
     try {
-      return scenarios.map(([name, event, outcome]) => {
+      const rows = scenarios.map(([name, event, outcome]) => {
         const r = state.scopes.find((x) => x.scope === name);
         assert.ok(r);
         const rows = db
@@ -189,6 +191,21 @@ async function run(enrolled: boolean) {
           receipts: r.delivery ?? null,
         };
       });
+      const evidence = enrolled ? drillEvidence(c.dir, 'distributions') : null;
+      if (evidence) {
+        const report = reconcile(evidence);
+        assert.equal(report.orphanReceipts, 0);
+        assert.equal(report.scopes.length, scenarios.length);
+        for (const item of rows) {
+          const r = report.scopes.find((x) => x.scope === item.name);
+          assert.ok(r && item.receipts);
+          assert.equal(r.charged, item.charged);
+          assert.equal(r.outcomes.confirmed.jobs, item.receipts.confirmed);
+          assert.equal(r.outcomes.disputed.jobs, item.receipts.conflict);
+          assert.equal(r.unsupportedLocal, 0);
+        }
+      }
+      return { rows, evidence };
     } finally {
       db.close();
     }
@@ -197,27 +214,34 @@ async function run(enrolled: boolean) {
   }
 }
 
-const aggregate = await run(false);
-const verified = await run(true);
+const exportOnly = process.argv[2] === '--evidence';
+assert.ok(
+  process.argv.length === 2 || (process.argv.length === 3 && exportOnly),
+  'Expected --evidence or no arguments',
+);
+const { rows: aggregate } = await run(false);
+const { rows: verified, evidence } = await run(true);
 const total = (rows: typeof aggregate, field: 'core' | 'legitimate') =>
   rows.reduce((a, r) => a + r[field], 0);
 console.log(
   JSON.stringify(
-    {
-      schema: 1,
-      synthetic: true,
-      passed: true,
-      requestedCore: 20,
-      normalDistributions: 8,
-      disputedDistributions: 4,
-      core: { aggregate: total(aggregate, 'core'), verified: total(verified, 'core') },
-      legitimate: {
-        aggregate: total(aggregate, 'legitimate'),
-        verified: total(verified, 'legitimate'),
-      },
-      aggregate,
-      verified,
-    },
+    exportOnly
+      ? evidence
+      : {
+          schema: 1,
+          synthetic: true,
+          passed: true,
+          requestedCore: 20,
+          normalDistributions: 8,
+          disputedDistributions: 4,
+          core: { aggregate: total(aggregate, 'core'), verified: total(verified, 'core') },
+          legitimate: {
+            aggregate: total(aggregate, 'legitimate'),
+            verified: total(verified, 'legitimate'),
+          },
+          aggregate,
+          verified,
+        },
     null,
     2,
   ),

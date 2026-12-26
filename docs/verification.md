@@ -9,6 +9,7 @@ Use an isolated checkout. Every test stack creates a temporary directory, indepe
 ```sh
 npm ci --ignore-scripts
 npm run doctor
+npm run reconcile
 npm run check
 npm run replay
 npm run case-study
@@ -44,6 +45,7 @@ The normal commands use the checked-in policy. With OPA 1.23.3 and GNU tar on Li
 | [Sustained disruption](resilience.md) | Eight independent objectives across four domains, gateway loss, takeover and handback | Missing or late orders, exceeded bounds, unexpected durable effects or stale authorization |
 | [Warehouse custody](logistics.md) · `npm run logistics-drill` | Named inbound operations, concurrent dispatches, stage-bound scans and stock conservation | Overselling, duplicate debits, skipped pickups, unresolved handoff treated as good stock |
 | [Isolated restoration](restore.md) | Reject a stale checkpoint and damaged copies, restart from a matched copy, reconcile four domains | Lost hold, duplicate effect, reset budget, missing alert or unverified return |
+| [Offline outcomes](outcomes.md) | Compare detached plans, local effects, cumulative receipts and parcel handoffs. Verify the projections during the delivery and logistics drills | Unsupported confirmation, double counting, lost disputes or disclosed identifiers |
 | [Reserved capacity](reservations.md) | Same 16 traces with and without signed reservations, including absent jobs, holds and manual control | Lost core work, unchecked capacity increase or missing opportunity cost |
 | [Container exercise](compose.md) | Retail outlet restart, separate reviewer mounts, one vote followed by two | Shared driver keys, lost provisional order, premature release or failed readback |
 | [Telemetry](telemetry.md) | Real Wazuh and OpenTelemetry containers reporting one synthetic event | Missing delivery, loss of either signal or multiple cases |

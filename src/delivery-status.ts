@@ -21,7 +21,10 @@ END;
 
 // A cumulative observation is definitive only at a matching final step. The
 // ledger forbids subtraction, replacement and changes to a finalized record.
-export function resultOf(job: Delivery, r: Summary) {
+type DeliveryTarget = Pick<Delivery, 'revision' | 'content' | 'size' | 'audience'> & {
+  job: Pick<Delivery['job'], 'scope' | 'ref' | 'requestId'>;
+};
+export function resultOf(job: DeliveryTarget, r: Summary) {
   if (
     r.scope !== job.job.scope ||
     r.ref !== job.job.ref ||

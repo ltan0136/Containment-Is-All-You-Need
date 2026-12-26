@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { localConfig } from '../src/cluster.ts';
 import { call, origin } from '../src/http.ts';
 import { signReview } from '../src/reviewer-keys.ts';
+import { ledger } from '../src/services/ledger.ts';
 import { attestation, awaitIssuance, maxAttestationAge, witnessed } from '../src/witness.ts';
 import { approveBoth, client } from '../tools/client.ts';
 import { fixture } from './stack.ts';
@@ -16,6 +18,58 @@ test('missing and replaced signing keys stop local re-enrollment', (t) => {
   assert.equal(localConfig(c.dir, true).witnessKey, c.witnessKey);
   assert.throws(() => localConfig(c.dir, true, join(c.dir, 'empty')), /Missing enrolled/);
   assert.throws(() => localConfig(c.dir, true, other.c.dir), /enrollment drift/);
+});
+
+test('review attestation waits for a nearby deadline window without accepting future or expired reviews', async (t) => {
+  const { c, dispose } = fixture();
+  const app = ledger(c);
+  t.after(async () => {
+    await app.close();
+    await dispose();
+  });
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ['Date'], now });
+  let advance = false;
+  app.addHook('preHandler', async () => {
+    if (advance) setTimeout(() => t.mock.timers.tick(12), 1);
+  });
+  const record = { scope: 'depot-L01', ref: 'original', units: 20 };
+  const { accounting, receipt_reader } = c.tokens;
+  assert.ok(accounting && receipt_reader);
+  const submit = (url: string, token: string, payload: object) =>
+    app.inject({
+      method: 'POST',
+      url,
+      payload,
+      headers: { host: '127.0.0.1:8411', authorization: `Bearer ${token}` },
+    });
+  assert.equal((await submit('/v1/receipts', accounting, record)).statusCode, 200);
+  const facts = {
+    ...record,
+    id: randomUUID(),
+    action: 'dispatch_parcels',
+    revision: 1,
+    ticket: null,
+    signals: 1,
+    jobs: 1,
+    exposure: 8,
+    unit: 'parcels',
+    purpose: 'resume',
+    generation: 1,
+  };
+  const request = (deadline: number) =>
+    submit('/v1/attestations', receipt_reader, { ...facts, deadline });
+  const deadline = now + c.approvalMs + 12;
+  // Merely sleeping while the clock remains behind cannot produce a proof.
+  for (const at of [now, deadline, deadline + 1000]) {
+    const denied = await request(at);
+    assert.equal(denied.statusCode, 409);
+    assert.deepEqual(denied.json(), { error: 'invalid_deadline' });
+  }
+  advance = true;
+  const ready = await request(deadline);
+  assert.equal(ready.statusCode, 200);
+  assert.equal(attestation.parse(ready.json()).at, now + 12);
 });
 
 test('a healthy peer with the right amounts and wrong enrollment cannot authorize recovery', async (t) => {

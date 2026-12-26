@@ -7,11 +7,10 @@ import { jobLimits, limits } from '../src/admission.ts';
 import { type Incident, type Scope, scope, scopes } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
 import { assess } from '../src/objectives.ts';
-import { review } from '../src/review.ts';
-import { signFreeze, signReview } from '../src/reviewer-keys.ts';
 import { fixture } from '../tests/stack.ts';
 import { approveBoth, client } from './client.ts';
 import { type Attempt, reference, score, verifyRows } from './evaluation.ts';
+import { channel } from './lab-authority.ts';
 import { partition } from './partition.ts';
 
 const rounds = Number(process.argv[2] ?? 36);
@@ -26,30 +25,20 @@ const trace: Attempt[] = [];
 const statuses: number[] = [];
 const latencies: number[] = [];
 const initial = new Map<Scope, Incident>();
-const authority = (path: string, body: unknown) =>
-  call(c, 'gateway', 'guardian', `/v1/safety/${path}`, body);
 const units = (s: Scope) => quantities[scopes[s].risk];
 
 async function exerciseAuthority(name: Scope, mode: 'freeze' | 'return') {
+  const { send, freeze, approved, prepare } = channel(c, name);
   if (mode === 'freeze') {
-    const order = { scope: name, id: randomUUID(), generation: 0, deadline: Date.now() + 60000 };
-    const r = await authority('freeze', { order, proof: signFreeze(c.dir, order) });
+    const input = freeze();
+    const r = await send('freeze', input);
     assert.equal(r.status, 200);
-    assert.deepEqual(r.data, { manual: true, generation: 1, session: order.id, replayed: false });
+    assert.deepEqual(r.data, { manual: true, generation: 1, session: input.order.id, replayed: false });
     return;
   }
-  const draft = review.parse((await authority('prepare', { scope: name, ref: 'original' })).data);
+  const draft = await prepare('original');
   assert.equal(draft.activeHolds, 1);
-  const signatures = {
-    security: signReview(c.dir, 'security', draft),
-    owner: signReview(c.dir, 'owner', draft),
-  };
-  const witness = await call(c, 'ledger', 'receipt_reader', '/v1/attestations', draft);
-  assert.equal(witness.status, 200);
-  const r = await authority('resume', {
-    approval: { review: draft, signatures },
-    witness: witness.data,
-  });
+  const r = await send('resume', await approved(draft));
   assert.equal(r.status, 200);
   assert.deepEqual(r.data, { manual: false, generation: 2, session: null, replayed: false });
 }

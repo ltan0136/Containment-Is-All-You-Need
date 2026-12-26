@@ -1,6 +1,6 @@
 # Containment Is All You Need
 
-**v1.0.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
+**v1.1.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
 
 A store is exporting member records in bulk. Headquarters loses contact. Can the store keep taking payments, limit ongoing exports and verify who may restore access?
 
@@ -21,7 +21,10 @@ npm ci --ignore-scripts
 npm run doctor
 npm run check
 npm run resilience
+npm run restore-drill
 ```
+
+[Rehearse recovery](docs/restore.md) in a fresh lab. The command checks duplicate refunds, a report discrepancy, undelivered alerts and approvals that predate manual control. It accepts no external paths.
 
 [Offline diagnostics](docs/doctor.md) check the policy without starting the lab. With the local stack stopped, `npm run doctor -- --state .guard` inspects an isolated copy for outstanding holds, takeover generations, usage and pending signals.
 

@@ -1,6 +1,6 @@
 # Containment Is All You Need
 
-**v1.3.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
+**v1.4.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
 
 **A bank desk can keep issuing statements while disputed external deliveries stay on hold. A store can keep taking payments while bulk exports stop.** What happens if the controller goes offline before the incident is resolved?
 
@@ -12,7 +12,7 @@ The gateway checks every new effect against local limits, identity and active re
 
 [Verified distribution](docs/delivery.md) adds opt-in recipient and version checks to bank and social scopes. Run `npm run delivery-drill` to replay a revised report, a recipient swap, a withdrawal and a changed post. Both arms committed 20 of 20 core requests. Verified scopes blocked all four disputed jobs. Of eight valid requests, four had matching final receipts, two committed with conflicting receipts and two later jobs stayed blocked. A commit alone does not prove receipt.
 
-[Warehouse and express delivery](docs/logistics.md) adds two depots. Receive goods and inspect stock during a hold. Release a batch only with verified inventory and an approved manifest. The courier and recipient record separate observations. A mismatch keeps those parcels out of available stock.
+[Warehouse and express delivery](docs/logistics.md) adds two depots. A custody dispute suspends dispatch at one depot while both keep receiving goods.
 
 ### Explore without running services
 
@@ -48,6 +48,19 @@ In the default 36-round workload, all **288 online core requests** complete. Ano
 The fixed rule is calculated on identical demand. The gateway results are checked against committed rows. The comparison excludes the initial trigger jobs and post-recovery probes. **Eight legitimate sensitive requests are denied** by the live system, versus four under the fixed rule. The workload deliberately submits them after a hold or budget exhaustion. Cumulative budgets persist across restarts and case closure. This experiment cannot quantify real losses avoided.
 
 [Optional reservations](docs/reservations.md) set aside at most one quarter of the existing window for verified jobs. Both reviewers and the enrolled ledger must agree. Holds, manual control and temporary limits still apply. In a separate 16-pair comparison, both arms completed 156 core operations. The reservation protected four legitimate jobs under pressure. When all four planned jobs were absent, four other legitimate jobs lost capacity. Run `npm run reserve:compare` for the individual outcomes.
+
+## Where did the parcels go?
+
+![Warehouse staff receive goods while one parcel waits behind a barrier and a courier completes a separate delivery](docs/tour/warehouse.jpg)
+
+The gateway stopped with **14 parcels waiting for pickup confirmation**. Courier and recipient scans continued on a separate ledger. After restoring an isolated copy, the first depot found a different destination. The second completed a separate incident review and resumed dispatch. Replaying both dispatch requests produced zero duplicate debits.
+
+| Depot | Received | On hand | Waiting for pickup | In transit | Delivered | Disputed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| L01 | 80 | 72 | 0 | 0 | 0 | 8 |
+| L02 | 80 | 60 | 0 | 0 | 20 | 0 |
+
+Each balance includes two initial lots totaling 40 parcels, four queued receipts and 36 online receipts of one parcel each. Run `npm run logistics-drill` to [reproduce the two balances](docs/logistics.md). A dispute stays charged until independent investigation. All scans are synthetic.
 
 ## Reproduce each stage
 

@@ -13,8 +13,7 @@ export type Decide = (
   sample: Observation,
 ) => Promise<'limit' | 'observe' | 'review' | 'idle' | 'abstain'>;
 
-export function singleAgent(): Decide {
-  const score = trainPlanner();
+export function singleAgent(score = trainPlanner()): Decide {
   const decision = z.enum(['limit', 'observe', 'review', 'idle']);
   return async (input) => decision.parse(score([input])[0].recommendation);
 }

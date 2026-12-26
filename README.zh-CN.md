@@ -74,6 +74,8 @@ npm run operator -- viewer
 
 `npm run check` 运行类型检查、格式检查和跨进程测试。故障由测试程序在进程或网络边界制造，业务代码中没有预设通过结果的场景选择器。仓库附带 Rego 规则、可复现的 Wasm 构建和 GitHub Actions 配置。
 
+运行 `npm run compare` 查看[单智能体和双智能体的对照](docs/agent-comparison.md)。同一批请求通过真实网关，再用数据库核对结果。第二名评估者减少了模型提交的误限建议，但经过网关校验之后，两种策略都对 7 个正常样本提出了符合执行条件的限制。
+
 当前按三个阶段推进。
 
 1. **已知风险处置。** 本版覆盖已知行为规则、局部限制、业务连续性、审批与核验恢复。[容器集成演练](docs/telemetry.md)通过 Wazuh Agent、Manager 和 OpenTelemetry Collector 处理合成事件。真实历史记录仍需在授权和脱敏后独立对照。

@@ -111,6 +111,8 @@ The optional [Linux Compose exercise](docs/compose.md) adds a separate retail se
 
 Run `npm run check` for type checks, lint and integration tests. The reviewed Wasm artifact is included so the quick start needs no OPA installation. CI rebuilds it with a pinned OPA compiler. See [development instructions](CONTRIBUTING.md) for local verification.
 
+Use `npm run compare` for a [matched replay of single and cooperating decision agents](docs/agent-comparison.md). Results include false interventions, missed risky work and committed effects.
+
 ## Scope
 
 The [telemetry integration](docs/telemetry.md) combines a Wazuh agent and manager with an OpenTelemetry Collector on internal networks. Its isolated synthetic exercise is separate from the default local stack.

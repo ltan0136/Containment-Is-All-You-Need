@@ -8,6 +8,7 @@
     "node": ">=24.14.0 <25"
   },
   "scripts": {
+    "benchmark": "node tools/benchmark.ts",
     "advise": "node tools/advise.ts",
     "provision": "node tools/provision.ts",
     "start": "node src/start.ts",

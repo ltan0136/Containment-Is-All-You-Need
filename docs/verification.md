@@ -45,6 +45,8 @@ The normal commands use the checked-in policy. With OPA 1.23.3 and GNU tar on Li
 
 The [fault proxy](../tests/recovery.test.ts) is only linked by the test suite. To simulate a missing acknowledgement it waits for the gateway to commit its write and send a response, then drops the connection to the controller. The controller must confirm state via the normal API. No test mode in the controller instructs it to return an expected result.
 
+The same fixture can withhold a refund response completely or send its headers and only one byte of the body. The client distinguishes an unavailable read from a write with an unknown outcome. Deadline errors identify the peer, HTTP method and phase without copying request data. Both writes have already committed. The test reads the budget before and after gateway restart, retries the exact request and checks that a changed request cannot use the same ID. A timeout alone gives no authority to retry with a new ID. No generic transport retry is enabled.
+
 ## Reproduction notes
 
 The [Verify workflow](../.github/workflows/ci.yml) runs separate integration, Compose and telemetry jobs on Ubuntu. The integration job runs the command sequence above, rebuilds the policy, audits runtime packages and checks that tracked files remain unchanged. Use the log for the exact revision to report test counts. The Compose and telemetry jobs use disposable isolated checkouts. Their commands are in the linked guides.

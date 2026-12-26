@@ -1,6 +1,6 @@
 # What is verified
 
-The acceptance target is narrow. An already installed restriction should survive a lost controller without turning into a blanket shutdown. The result must be visible both to a client and in durable records.
+The three stages share a requirement. An interruption should remain bounded in scope, cost and authority. Each experiment states what is simulated, what actually crosses a process boundary and which durable effects are checked. See the [trust model](../SECURITY.md) before interpreting results.
 
 ## Reproduce
 
@@ -13,6 +13,11 @@ npm run replay
 npm run case-study
 npm run demo
 npm run continuity
+npm run evaluate
+npm run benchmark
+npm run compare
+npm run federation
+npm run resilience
 ```
 
 The normal commands use the checked-in policy. With OPA 1.23.3 and GNU tar on Linux, also run `npm run policy:verify`. If `opa` is outside your PATH, set `OPA` to its absolute path. The verification command tests the Rego source and checks both the manifest and compiled bytes.
@@ -25,12 +30,22 @@ The normal commands use the checked-in policy. With OPA 1.23.3 and GNU tar on Li
 | Evidence review | Ledger migration, immutable correction, conflicting ledger on restore, case binding, role and version checks, privacy mismatch | Lost original, inherited approval or release without a new review |
 | Process recovery | Detector and gateway restart, controller exit, lost HTTP replies, unavailable ledger, failed trial, expired approvals | Premature release, new duplicate case, missing hold or stalled recovery |
 | Continuity experiment | Four lanes, 25 rounds each, four operations per round | Any wrong status, extra export or missing committed operation |
+| [Matched demand](evaluation.md) | Four traffic cohorts, signal fan-in and authority checks | Missing core work, unverified effects or retirement with a lone executor |
+| [Statistical decisions](analysis.md) | Held-out risk, forecast error, [single and cooperating agents](agent-comparison.md), opted-in gateway results | Invalid labels, unauthorized proposals, inconsistent replay or missing costs |
+| [Site reporting](federation.md) | Distinct reporters, quiet and disconnected peers, independent local pressure | Action on remote claims alone or loss of core work |
+| [Sustained disruption](resilience.md) | Eight independent objectives across four domains, gateway loss, takeover and handback | Missing or late orders, exceeded bounds, unexpected durable effects or stale authorization |
+| [Container exercise](compose.md) | Retail outlet restart, separate reviewer mounts, one vote followed by two | Shared driver keys, lost provisional order, premature release or failed readback |
+| [Telemetry](telemetry.md) | Real Wazuh and OpenTelemetry containers reporting one synthetic event | Missing delivery, loss of either signal or multiple cases |
 
 The [fault proxy](../tests/recovery.test.ts) is only linked by the test suite. To simulate a missing acknowledgement it waits for the gateway to commit its write and send a response, then drops the connection to the controller. The controller must confirm state via the normal API. No test mode in the controller instructs it to return an expected result.
 
-## Reference run
+## Reproduction notes
 
-Local verification on Linux using Node.js 24.24.0 and OPA 1.23.3 passed 23 integration tests and 26 policy tests. The integration suite includes all four profiles. These counts cover different layers and overlapping cases.
+The [Verify workflow](../.github/workflows/ci.yml) runs separate integration, Compose and telemetry jobs on Ubuntu. The integration job runs the command sequence above, rebuilds the policy, audits runtime packages and checks that tracked files remain unchanged. Use the log for the exact revision to report test counts. The Compose and telemetry jobs use disposable isolated checkouts. Their commands are in the linked guides.
+
+For machine-readable results use `npm run --silent evaluate`, `benchmark`, `compare`, `federation` or `resilience` with the same npm options. Keep the Git revision, platform, Node version and complete report. The held-out comparison is descriptive. A passing pipeline does not assert that an agent outperforms the baseline.
+
+## Controller outage after enforcement
 
 | Cohort during controller outage | Requests | HTTP 200 | HTTP 423 | New durable rows |
 | --- | ---: | ---: | ---: | ---: |
@@ -46,9 +61,10 @@ This is one bounded workload. It cannot estimate a global false-positive rate, r
 ## Manual console check
 
 1. Run `npm start`. Verify an invalid observer token fails, then connect with the locally generated viewer token.
-2. In a second terminal run `npm run example`. Wait for matching values on the console. Review the two records before each CLI vote.
+2. In a second terminal run `npm run example`. Open the inventory and compare all eight scope targets, current usage and restrictions with `npm run operator -- assets`. Check the two receipts and total impact independently before each CLI vote.
 3. Refresh the incident version and run the second role's command. Check that the timeline ends with a confirmed release readback.
-4. Export JSON. Compare `x.id` and `x.state` with `npm run operator -- inspect ID`. Sign out and verify the observer token is gone.
+4. Export JSON. Compare `x.id` and `x.state` with `npm run operator -- inspect ID`. Verify the export omits raw signatures. Sign out and verify the token and records are gone.
+5. On a disposable test stack, check unavailable peers separately. A stopped ledger should leave gateway measurements readable. When any gateway read is missing, the combined restriction totals must be unknown. After controller loss the console must label the incident snapshot stale and clear the current inventory. Signing out should still clear the screen.
 
 ## Deliberate negative results
 

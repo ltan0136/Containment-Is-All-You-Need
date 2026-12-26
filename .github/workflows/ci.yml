@@ -49,6 +49,8 @@ jobs:
         run: npm run resilience
       - name: Rehearse isolated restoration and reject stale copies
         run: npm run restore-drill
+      - name: Compare verified capacity, unused claims and restricted scopes
+        run: npm run reserve:compare
       - run: npm audit --omit=dev --audit-level=high
       - run: git diff --exit-code
 

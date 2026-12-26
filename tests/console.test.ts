@@ -14,6 +14,7 @@ test('an inventory projection requires consistent usage, scope and deployment li
     limits: limits.export_members,
     jobLimits,
     usage,
+    reserved: { jobs: 1, volume: 25, principal: 'private' },
     activeHolds: 0,
     safety: { manual: false, generation: 0, session: 'private' },
     temporary: { id: 'private', issued: 1000, expires: 16000, jobs: 75, volume: 150 },
@@ -26,6 +27,7 @@ test('an inventory projection requires consistent usage, scope and deployment li
   assert.equal(restrictionCounts([{ budget: b }, { budget: null }]), null);
   assert.deepEqual(restrictionCounts([{ budget: b }]), { held: 0, manual: 0, temporary: 1 });
   assert.equal(b.temporary?.volume, 150);
+  assert.deepEqual(b.reserved, { jobs: 1, volume: 25 });
   assert.doesNotMatch(JSON.stringify(b), /private/);
   for (const patch of [
     { scope: 'store-B03' },
@@ -35,6 +37,9 @@ test('an inventory projection requires consistent usage, scope and deployment li
     { usage: { ...usage, jobs: -1 } },
     { limits: { ...sample.limits, total: 800 } },
     { jobLimits: { ...jobLimits, windowMs: 1 } },
+    { reserved: { jobs: 0, volume: 1 } },
+    { reserved: { jobs: 26, volume: 1 } },
+    { reserved: { jobs: 1, volume: 51 } },
     { temporary: { ...sample.temporary, jobs: 90 } },
     { temporary: { ...sample.temporary, expires: 20000 } },
     { safety: null },

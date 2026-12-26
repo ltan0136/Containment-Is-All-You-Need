@@ -1,6 +1,6 @@
 # Containment Is All You Need
 
-**v1.1.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
+**v1.2.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
 
 A store is exporting member records in bulk. Headquarters loses contact. Can the store keep taking payments, limit ongoing exports and verify who may restore access?
 
@@ -41,7 +41,7 @@ In the default 36-round workload, all **288 online core requests** complete. Ano
 
 The fixed rule is calculated on identical demand. The gateway results are checked against committed rows. The comparison excludes the initial trigger jobs and post-recovery probes. **Eight legitimate sensitive requests are denied** by the live system, versus four under the fixed rule. The workload deliberately submits them after a hold or budget exhaustion. Cumulative budgets persist across restarts and case closure. This experiment cannot quantify real losses avoided.
 
-[Optional reservations](docs/reservations.md) set aside at most one quarter of the existing window for verified jobs. Both reviewers and the enrolled ledger must agree. Holds, manual control and temporary limits still apply.
+[Optional reservations](docs/reservations.md) set aside at most one quarter of the existing window for verified jobs. Both reviewers and the enrolled ledger must agree. Holds, manual control and temporary limits still apply. In a separate 16-pair comparison, both arms completed 156 core operations. The reservation protected four legitimate jobs under pressure. When all four planned jobs were absent, four other legitimate jobs lost capacity. Run `npm run reserve:compare` for the individual outcomes.
 
 ## Reproduce each stage
 

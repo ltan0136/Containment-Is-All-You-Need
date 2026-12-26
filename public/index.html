@@ -35,7 +35,7 @@
 <thead><tr><th scope="col">范围与敏感操作</th><th scope="col">核心业务目标</th><th scope="col">当前限制</th><th scope="col">近 15 秒用量 / 上限</th><th scope="col">累计用量 / 上限</th></tr></thead>
 <tbody id="assets"></tbody>
 </table>
-<p>营业目标由 <code>npm run resilience</code> 逐项验收。当前读数反映敏感操作的用量，累计额度在重启或结案后继续保留。</p>
+<p>营业目标由 <code>npm run resilience</code> 逐项验收。用量只计已提交的敏感操作，待执行的预留单列在当前限制中。重启或结案不会清空累计用量。</p>
 </div>
 </details>
 <div class="layout">

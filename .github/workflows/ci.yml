@@ -29,6 +29,7 @@ jobs:
           echo "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c  $OPA" | sha256sum --check
           chmod 700 "$OPA"
           npm run policy:verify
+      - run: npm run doctor
       - run: npm run check
       - name: Classify historical samples without enforcing
         run: npm run replay

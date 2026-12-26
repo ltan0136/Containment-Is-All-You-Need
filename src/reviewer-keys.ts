@@ -1,4 +1,4 @@
-import { createPublicKey, generateKeyPairSync, sign } from 'node:crypto';
+import { createPrivateKey, createPublicKey, generateKeyPairSync, sign } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Review, type Reviewer, reviewers, statement } from './review.ts';
@@ -12,15 +12,15 @@ function path(dir: string, role: Reviewer) {
   return join(dir, `review-${role}.pem`);
 }
 export function enrollment(file: string, create = true) {
-  if (!create && !existsSync(file)) throw Error('Missing enrolled signing key');
   if (!existsSync(file)) {
+    if (!create) throw Error('Missing enrolled signing key');
     const pair = generateKeyPairSync('ed25519');
     writeFileSync(file, pair.privateKey.export({ type: 'pkcs8', format: 'pem' }), {
       mode: 0o600,
       flag: 'wx',
     });
   }
-  const key = createPublicKey(readFileSync(file));
+  const key = createPublicKey(createPrivateKey(readFileSync(file)));
   if (key.asymmetricKeyType !== 'ed25519') throw Error('Unexpected signing key type');
   return key.export({ type: 'spki', format: 'pem' }).toString();
 }

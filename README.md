@@ -18,9 +18,12 @@ Use **Node.js 24.24.0** and npm from a clean checkout. The default experiments u
 
 ```sh
 npm ci --ignore-scripts
+npm run doctor
 npm run check
 npm run resilience
 ```
+
+[Offline diagnostics](docs/doctor.md) check the policy without starting the lab. With the local stack stopped, `npm run doctor -- --state .guard` inspects an isolated copy for outstanding holds, takeover generations, usage and pending signals.
 
 The [resilience exercise](docs/resilience.md) stops the detector, controller and gateway, restarts eight outlet servers, restores only the gateway, then runs mixed demand across multiple budget windows. A human takeover is exercised with test signatures. Returning authority invalidates pre-takeover approvals. Each scope must pass its own service objectives.
 

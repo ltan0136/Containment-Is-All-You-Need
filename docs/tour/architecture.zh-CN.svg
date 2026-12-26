@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 664" width="1200" height="664" role="img" aria-labelledby="heading desc">
+<title id="heading">业务写入与恢复权限</title>
+<desc id="desc">网关执行写入检查。检测器读取已提交记录，控制器汇总告警、核对证据并发送局部限制。人工接管有独立通道。</desc>
+<defs><marker id="slate" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4L0 8Z" fill="#485e70"/></marker><marker id="teal" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4L0 8Z" fill="#076858"/></marker><marker id="amber" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4L0 8Z" fill="#905311"/></marker><marker id="navy" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4L0 8Z" fill="#142f45"/></marker></defs>
+<rect width="1200" height="664" rx="20" fill="#f4f8fa"/>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', Arial, sans-serif">
+<text x="34" y="42" fill="#076858" font-size="17" font-weight="700">01   /   业务写入</text>
+<rect x="34" y="82" width="238" height="148" rx="14" fill="#fff" stroke="#c7d6dc" stroke-width="1.5"/>
+<text x="56" y="120" fill="#142f45" font-size="24" font-weight="700">业务客户或门店</text>
+<text x="56" y="160" fill="#485e70" font-size="20" font-weight="400">限定业务范围</text>
+<text x="56" y="193" fill="#485e70" font-size="20" font-weight="400">请求编号防止重复</text>
+<path d="M272 154H376" stroke="#485e70" stroke-width="3" stroke-linejoin="round" fill="none" marker-end="url(#slate)"/>
+<rect x="378" y="59" width="436" height="194" rx="14" fill="#142f45" stroke="#142f45" stroke-width="1.5"/>
+<text x="402" y="100" fill="#ffffff" font-size="28" font-weight="700">业务网关</text>
+<text x="402" y="136" fill="#e0eef2" font-size="21" font-weight="400">事务内核对身份、暂停状态和业务额度</text>
+<text x="402" y="167" fill="#e0eef2" font-size="21" font-weight="400">写入只生效一次，不满足条件则拒绝</text>
+<path d="M402 187H790" stroke="#416270"/>
+<text x="402" y="222" fill="#85e2cc" font-size="19" font-weight="600">可选 AI 只能申请临时收紧额度</text>
+<path d="M814 128H864V100H914" stroke="#076858" stroke-width="3" stroke-linejoin="round" fill="none" marker-end="url(#teal)"/>
+<path d="M814 179H864V210H914" stroke="#905311" stroke-width="3" stroke-linejoin="round" fill="none" marker-end="url(#amber)"/>
+<rect x="916" y="57" width="250" height="85" rx="14" fill="#e2f4eb" stroke="#a2d0bf" stroke-width="1.5"/>
+<text x="935" y="92" fill="#076858" font-size="23" font-weight="700">核心业务</text>
+<text x="935" y="121" fill="#076858" font-size="19" font-weight="400">合法请求继续处理</text>
+<rect x="916" y="167" width="250" height="85" rx="14" fill="#fff0d5" stroke="#e7c180" stroke-width="1.5"/>
+<text x="935" y="202" fill="#905311" font-size="23" font-weight="700">敏感操作</text>
+<text x="935" y="231" fill="#905311" font-size="19" font-weight="400">逐项核对，必要时暂停</text>
+<path d="M152 386V302H391V255" stroke="#076858" stroke-width="3" stroke-linejoin="round" fill="none" marker-end="url(#teal)"/>
+<text x="217" y="334" fill="#076858" font-size="18" font-weight="600">独立接管通道</text>
+<path d="M541 253V385" stroke="#485e70" stroke-width="3" stroke-linejoin="round" fill="none" marker-end="url(#slate)"/>
+<text x="562" y="332" fill="#485e70" font-size="19" font-weight="400">已提交记录</text>
+<path d="M948 385V302H768V255" stroke="#905311" stroke-width="3" stroke-linejoin="round" fill="none" marker-end="url(#amber)"/>
+<text x="970" y="300" fill="#905311" font-size="18" font-weight="600">局部暂停</text>
+<text x="970" y="327" fill="#905311" font-size="18" font-weight="400">试运行与状态回读</text>
+<text x="34" y="274" fill="#076858" font-size="17" font-weight="700">02   /   处置与恢复</text>
+<rect x="34" y="388" width="234" height="121" rx="14" fill="#fff" stroke="#c7d6dc" stroke-width="1.5"/>
+<text x="54" y="425" fill="#142f45" font-size="23" font-weight="700">人工控制</text>
+<text x="54" y="458" fill="#485e70" font-size="18" font-weight="400">安全负责人签名接管</text>
+<text x="54" y="485" fill="#485e70" font-size="18" font-weight="400">交还需重新复核</text>
+<rect x="322" y="388" width="282" height="121" rx="14" fill="#fff" stroke="#c7d6dc" stroke-width="1.5"/>
+<text x="343" y="425" fill="#142f45" font-size="23" font-weight="700">检测器</text>
+<text x="343" y="458" fill="#485e70" font-size="19" font-weight="400">保留已读进度</text>
+<text x="343" y="485" fill="#485e70" font-size="19" font-weight="400">断线后补送告警</text>
+<path d="M604 449H772" stroke="#485e70" stroke-width="3" stroke-linejoin="round" fill="none" marker-end="url(#slate)"/>
+<text x="688" y="435" fill="#485e70" font-size="19" font-weight="600" text-anchor="middle">告警</text>
+<rect x="774" y="388" width="392" height="121" rx="14" fill="#fff" stroke="#c7d6dc" stroke-width="1.5"/>
+<text x="796" y="425" fill="#142f45" font-size="23" font-weight="700">控制器与 OPA 策略</text>
+<text x="796" y="458" fill="#485e70" font-size="19" font-weight="400">关联告警并比对独立证据</text>
+<text x="796" y="485" fill="#485e70" font-size="19" font-weight="400">发出限定范围的处置指令</text>
+<path d="M604 595H706V533H858V511" stroke="#076858" stroke-width="3" stroke-linejoin="round" fill="none" marker-end="url(#teal)"/>
+<path d="M1061 555V511" stroke="#076858" stroke-width="3" stroke-linejoin="round" fill="none" marker-end="url(#teal)"/>
+<rect x="322" y="555" width="282" height="84" rx="14" fill="#fff" stroke="#c7d6dc" stroke-width="1.5"/>
+<text x="343" y="590" fill="#142f45" font-size="22" font-weight="700">独立账本</text>
+<text x="343" y="619" fill="#485e70" font-size="18" font-weight="400">签名确认凭证匹配</text>
+<rect x="774" y="555" width="392" height="84" rx="14" fill="#fff" stroke="#c7d6dc" stroke-width="1.5"/>
+<text x="796" y="590" fill="#142f45" font-size="22" font-weight="700">两名复核人</text>
+<text x="796" y="619" fill="#485e70" font-size="18" font-weight="400">安全负责人和业务负责人分别签名</text>
+<text x="34" y="581" fill="#485e70" font-size="18" font-weight="400">恢复时还要在网关</text>
+<text x="34" y="607" fill="#485e70" font-size="18" font-weight="400">执行可回滚试运行，</text>
+<text x="34" y="633" fill="#485e70" font-size="18" font-weight="400">回读确认后方可结案。</text>
+</g></svg>

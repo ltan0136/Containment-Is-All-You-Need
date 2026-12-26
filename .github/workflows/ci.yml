@@ -46,11 +46,18 @@ jobs:
       - name: Exercise independent local gateways and corroborated pressure
         run: npm run federation
       - name: Verify per-scope continuity, bounded harm and trusted handback
-        run: npm run resilience
+        shell: bash
+        run: npm run --silent resilience | tee "$RUNNER_TEMP/resilience.json"
       - name: Rehearse isolated restoration and reject stale copies
-        run: npm run restore-drill
+        shell: bash
+        run: npm run --silent restore-drill | tee "$RUNNER_TEMP/restore.json"
       - name: Compare verified capacity, unused claims and restricted scopes
-        run: npm run reserve:compare
+        shell: bash
+        run: npm run --silent reserve:compare | tee "$RUNNER_TEMP/claims.json"
+      - name: Confirm the illustrated guide agrees with live exercises
+        run: |
+          node tools/tour-results.ts check "$RUNNER_TEMP/resilience.json" "$RUNNER_TEMP/claims.json" "$RUNNER_TEMP/restore.json"
+          npm run tour
       - run: npm audit --omit=dev --audit-level=high
       - run: git diff --exit-code
 

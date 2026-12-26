@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'none'">
+<title>Containment Is All You Need · 实验导览</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tour.css">
+<script src="results.js" defer></script>
+<script src="tour.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i="skip">跳到正文</a>
+<header>
+  <div class="frame nav">
+    <a class="brand" href="#top">
+      <svg width="31" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h7c6 0 6-10 12-10h7M10 16c6 0 6 10 12 10h3" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M26 20v11" stroke="#e38c31" stroke-width="4"/></svg>
+      Containment Is All You Need
+    </a>
+    <nav aria-label="Sections">
+      <a href="#scenario" data-i="scenes">业务场景</a><a href="#design" data-i="design">系统结构</a><a href="#run" data-i="run">复现实验</a>
+    </nav>
+    <button id="language" type="button" lang="en">English</button>
+  </div>
+</header>
+<main class="frame" id="main">
+  <section id="top" class="intro">
+    <div class="kicker"><i></i><span data-i="lab">自主网络防御实验室</span></div>
+    <h1 data-i="title">控制服务掉线，业务能否继续？</h1>
+    <p class="lead" data-i="lead">银行继续出具报表，同时暂停有争议的外发。门店继续收银，同时限制会员资料导出。用相同的请求检验每项决定。</p>
+    <figure>
+      <img class="art" src="continuity.jpg" width="2172" height="724" alt="门店的收银通道保持畅通，外发报表的支路关闸。" data-alt="art">
+      <figcaption><span><b class="open"></b><span data-i="traffic">核心业务继续</span></span><span><b class="stop"></b><span data-i="brake">敏感操作按范围限制</span></span><span class="source" data-i="source">合成场景示意 · 本页不连接业务服务</span></figcaption>
+    </figure>
+  </section>
+  <section id="scenario" class="panel">
+    <div class="kicker">01 <em>/</em> <span data-i="scenes">业务场景</span></div>
+    <h2 data-i="sceneHead">只暂停受影响的动作</h2>
+    <div id="domains" class="groups" role="group" aria-label="Business scenario"></div>
+    <div class="comparison" aria-live="polite" aria-atomic="true">
+      <div class="example">
+        <span class="mono" id="scope"></span>
+        <h3 id="headline"></h3>
+        <p id="description"></p>
+        <div id="caseOutcome"></div>
+      </div>
+      <div class="chart">
+        <h3 id="plotTitle"></h3>
+        <div class="measure"><span data-i="fixed">固定规则推算</span><strong id="fixed"></strong></div>
+        <div class="rail"><span class="bar baseline"></span></div>
+        <div class="measure"><span data-i="observed">本地网关实测</span><strong id="observed"></strong></div>
+        <div class="rail"><span class="bar" id="actualBar"></span></div>
+        <p id="difference"></p>
+      </div>
+    </div>
+    <p class="note" id="method"></p>
+    <div class="stats" id="stats"></div>
+  </section>
+  <section id="design" class="panel">
+    <div class="kicker">02 <em>/</em> <span data-i="design">系统结构</span></div>
+    <h2 data-i="system">谁能限制，谁能恢复？</h2>
+    <p class="lead" data-i="systemText"></p>
+    <button type="button" class="diagram" id="diagramLink" aria-haspopup="dialog"><img src="architecture.zh-CN.svg" width="1200" height="664" id="diagram" alt="" data-alt="structure"></button>
+    <dialog id="zoom" aria-labelledby="zoomTitle"><div class="zoom-head"><strong id="zoomTitle" data-i="design">系统结构</strong><button id="closeZoom" type="button" data-i="close">关闭</button></div>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="zoomTitle"><img id="large" width="1200" height="664" src="architecture.zh-CN.svg" alt="" data-alt="structure"></div></dialog>
+    <div class="flowNotes">
+      <div><h3 data-i="break"></h3><p data-i="breakText"></p></div>
+      <div><h3 data-i="hand"></h3><p data-i="handText"></p></div>
+      <div><h3 data-i="restart"></h3><p id="recovery"></p></div>
+    </div>
+  </section>
+  <section class="panel" id="capacity">
+    <div class="kicker">03 <em>/</em> <span data-i="trade">预留的代价</span></div>
+    <h2 data-i="costHead">一份额度，两种结果</h2>
+    <p class="lead" data-i="reserve"></p>
+    <div class="groups" id="modes" role="group" aria-label="Scheduled job arrival">
+      <button type="button" data-mode="pressure" data-i="arrived" aria-pressed="true">如期到达</button>
+      <button type="button" data-mode="idle" data-i="absent" aria-pressed="false">未到达</button>
+    </div>
+    <div id="costs" aria-live="polite" aria-atomic="true">
+      <p id="result"></p>
+      <div class="table"><table><caption id="costLabel"></caption><thead><tr><th scope="col" data-i="type"></th><th scope="col" data-i="before"></th><th scope="col" data-i="after"></th><th scope="col" data-i="delta"></th></tr></thead><tbody id="effects"></tbody></table></div>
+    </div>
+    <p class="note" id="conditions"></p>
+  </section>
+  <section class="panel" id="run">
+    <div class="kicker">04 <em>/</em> <span data-i="run">复现实验</span></div>
+    <h2 data-i="inspect">从一次本地实验开始</h2>
+    <p class="lead" data-i="setup"></p>
+    <div class="commands" id="commands"></div>
+    <aside data-i="limits"></aside>
+  </section>
+</main>
+<footer><div class="frame"><span>Containment Is All You Need</span><a href="https://github.com/ltan0136/Containment-Is-All-You-Need" rel="noreferrer">GitHub ↗</a></div></footer>
+<noscript>请启用本地 JavaScript 查看配对实验。Enable JavaScript for the paired results.</noscript>
+</body>
+</html>

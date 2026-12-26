@@ -8,6 +8,7 @@
     "node": ">=24.14.0 <25"
   },
   "scripts": {
+    "tour": "node tools/tour.ts",
     "doctor": "node tools/doctor.ts",
     "reserve": "node tools/reserve.ts",
     "reserve:compare": "node tools/reserve-compare.ts",

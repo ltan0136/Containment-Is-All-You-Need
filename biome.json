@@ -1,7 +1,16 @@
 {
   "files": {
     "ignoreUnknown": true,
-    "includes": ["src/**", "tests/**", "tools/**", "public/**", "*.json", "!**/package-lock.json"]
+    "includes": [
+      "src/**",
+      "tests/**",
+      "tools/**",
+      "public/**",
+      "docs/tour/tour.js",
+      "docs/tour/tour.css",
+      "*.json",
+      "!**/package-lock.json"
+    ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "lineWidth": 104 },
   "linter": { "enabled": true, "rules": { "preset": "recommended" } },

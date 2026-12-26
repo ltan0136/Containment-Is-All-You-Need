@@ -9,6 +9,7 @@
   },
   "scripts": {
     "benchmark": "node tools/benchmark.ts",
+    "agent": "node tools/agent.ts",
     "advise": "node tools/advise.ts",
     "provision": "node tools/provision.ts",
     "start": "node src/start.ts",

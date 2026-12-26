@@ -1,7 +1,14 @@
 import { cluster, localConfig } from './cluster.ts';
+import { scope } from './contracts.ts';
 import { origin } from './http.ts';
 
 const config = localConfig();
+if (process.argv.length > 2) {
+  if (process.argv.length !== 4 || process.argv[2] !== '--autonomy')
+    throw Error('Usage: npm start -- [--autonomy SCOPE]');
+  config.autonomy = scope.parse(process.argv[3]);
+  console.log(`Temporary limits enabled for ${config.autonomy}`);
+}
 const lab = cluster(config, (name) =>
   console.error(`${name} exited. Other services are still running. Restart the stack to recover.`),
 );

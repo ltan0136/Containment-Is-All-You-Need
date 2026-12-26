@@ -5,6 +5,7 @@ import { type Config, type Scope, scope, scopes } from './contracts.ts';
 import { call, origin } from './http.ts';
 import { ceilings } from './leases.ts';
 import { objective } from './objectives.ts';
+import { reservationCap } from './reservation-proof.ts';
 
 const count = z.number().int().nonnegative();
 const snapshot = z.object({
@@ -13,6 +14,7 @@ const snapshot = z.object({
   limits: z.object({ unit: z.string(), single: count, window: count, total: count }),
   jobLimits: z.object({ windowMs: count, window: count, total: count }),
   usage: z.object({ jobs: count, volume: count, recentJobs: count, recentVolume: count }),
+  reserved: z.object({ jobs: count, volume: count }).optional(),
   activeHolds: count,
   safety: z.object({ generation: count, manual: z.boolean() }),
   temporary: z.object({ issued: count, expires: count, jobs: count, volume: count }).nullable(),
@@ -25,6 +27,7 @@ export function budgetSnapshot(name: Scope, input: unknown) {
   const b = r.data;
   const { usage: u, temporary: t } = b;
   const cap = ceilings(name);
+  const room = reservationCap(name);
   if (
     b.scope !== name ||
     b.action !== scopes[name].risk ||
@@ -32,6 +35,12 @@ export function budgetSnapshot(name: Scope, input: unknown) {
     !isDeepStrictEqual(b.jobLimits, jobLimits) ||
     u.recentJobs > u.jobs ||
     u.recentVolume > u.volume ||
+    (b.reserved &&
+      (b.reserved.jobs > room.jobs ||
+        b.reserved.volume > room.volume ||
+        (b.reserved.jobs === 0) !== (b.reserved.volume === 0) ||
+        b.reserved.jobs + u.jobs > b.jobLimits.total ||
+        b.reserved.volume + u.volume > b.limits.total)) ||
     (t &&
       (t.jobs !== cap.jobs || t.volume !== cap.volume || t.expires - t.issued !== jobLimits.windowMs))
   )

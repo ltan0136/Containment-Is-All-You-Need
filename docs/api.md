@@ -13,6 +13,10 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | 8411 | POST `/v1/safety/prepare` | guardian | Prepare return facts for one scope and reference |
 | 8411 | POST `/v1/safety/resume` | guardian | Return after two signatures, a ledger match and a trial |
 | 8413 | POST `/v1/intake`, GET `/v1/intake/{requestId}` and POST `/v1/intake/{requestId}/confirm` | outlet front | [Provisional core requests and readback](degraded-service.md) |
+| 8411 | POST `/v1/reservations/prepare` | named client | Prepare a [time-limited capacity claim](reservations.md) for an exact sensitive operation |
+| 8411 | POST `/v1/reservations/check` | inspector | Recompute the draft from local facts without booking it |
+| 8411 | POST `/v1/reservations` | named client | Book after two signatures and an independent receipt match |
+| 8412 | POST `/v1/reservation-attestations` | receipt_reader | Confirm the original receipt for the exact capacity claim |
 | 8411 | POST `/v1/confirmations` | client | Check an exact prior core request without creating it |
 | 8411 | POST `/v1/operations` | client | Commit or replay the original result |
 | 8411 | POST `/v1/clients` | registrar | Register a client with principal, scope, SHA-256 digest and expiry in epoch milliseconds |
@@ -26,7 +30,7 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | 8411 | POST `/v1/review-checks` | inspector | Check proposed review facts against the current hold, generation and local impact. Returns `{matched:true,id}` without authorizing a trial |
 | 8411 | POST `/v1/trials` | executor | Rollback-only operation and denial probe |
 | 8411 | POST `/v1/releases` | release | Retire one tried hold ID |
-| 8411 | GET `/v1/budgets/{scope}` | executor | Read rolling and cumulative usage and ceilings |
+| 8411 | GET `/v1/budgets/{scope}` | executor | Read rolling and cumulative usage, outstanding reservations and ceilings |
 | 8411 | GET `/v1/observations/{scope}` | analyst | Numeric aggregates from two adjacent windows, without identifiers or free text |
 | 8411 | POST `/v1/proposals` | proposer | Request a [temporary rolling limit](autonomy.md) with UUID `id`, `scope`, `request` set to `tighten`, epoch milliseconds `observedAt` and numeric `observation` |
 | 8412 | POST `/v1/attestations` | receipt_reader | Sign the receipt match for the exact review. [Required for trials](witness.md) |

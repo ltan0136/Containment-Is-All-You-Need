@@ -30,18 +30,24 @@ export function auditAccess(app: FastifyInstance, db: DatabaseSync) {
     if (!path || (!path.startsWith('/v1/') && path !== '/metrics')) return;
     // Suppress successful idle polling. Never store literal URLs, bearer strings, payloads or free text.
     if (res.statusCode === 200 && req.method === 'GET' && path === '/v1/journal') return;
-    const body = req.body as { target?: unknown } | undefined;
+    const body = req.body as
+      | { target?: unknown; intent?: { job?: unknown }; job?: unknown }
+      | undefined;
     const p = fields.safeParse(req.params).data;
     const b = fields.safeParse(body?.target ?? body).data;
+    const booked = path.startsWith('/v1/reservations') || path === '/v1/reservation-attestations';
+    const target = booked ? fields.safeParse(body?.intent?.job ?? body?.job).data : undefined;
+    const reservationId = booked ? fields.safeParse(body?.intent).data?.id : undefined;
     const role = actors.get(req) ?? 'unverified';
-    const subject = role === 'registrar' ? (p?.principal ?? b?.principal) : (p?.id ?? b?.id);
+    const subject =
+      role === 'registrar' ? (p?.principal ?? b?.principal) : (p?.id ?? b?.id ?? reservationId);
     append.run(
       Date.now(),
       role,
       req.method,
       path,
       res.statusCode,
-      p?.scope ?? b?.scope ?? null,
+      p?.scope ?? b?.scope ?? target?.scope ?? null,
       subject ?? null,
     );
   });

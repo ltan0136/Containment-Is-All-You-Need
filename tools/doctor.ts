@@ -13,6 +13,8 @@ import {
   scopes,
   states,
 } from '../src/contracts.ts';
+import { reservationCap } from '../src/reservation-proof.ts';
+import { reservationReader } from '../src/reservations.ts';
 import { freezeCommand, returnCommand, safetyReader } from '../src/safety.ts';
 import { inspectCopy, requireState, StateError, type Stores, schemas } from './stopped-state.ts';
 
@@ -88,6 +90,7 @@ function usage(stores: Stores) {
   const { gateway } = stores;
   const budget = admission(gateway);
   const state = safetyReader(gateway);
+  const reservations = reservationReader(gateway);
   const sql = `SELECT job.*,base.units AS anchor FROM operations AS job
   LEFT JOIN operations AS base ON base.scope=job.scope AND base.ref=job.ref AND base.units IS NOT NULL AND base.seq<job.seq`;
   for (const row of gateway.prepare(sql).iterate()) {
@@ -111,6 +114,16 @@ function usage(stores: Stores) {
   return scope.options.map((name) => {
     const { action, usage } = budget.read(name, Date.now());
     const { manual, generation } = state(name);
+    const reserved = reservations(name, Date.now());
+    const cap = reservationCap(name);
+    requireState(
+      reserved.jobs <= cap.jobs &&
+        reserved.volume <= cap.volume &&
+        reserved.volume + Number(usage.volume) <= limits[action].total &&
+        reserved.jobs + Number(usage.jobs) <= jobLimits.total &&
+        (!reserved.jobs || (!manual && active.get(name)?.n === 0)),
+      'reservation_totals',
+    );
     requireState(
       Number(usage.jobs) <= jobLimits.total && Number(usage.volume) <= limits[action].total,
       'cumulative_limit',
@@ -119,6 +132,7 @@ function usage(stores: Stores) {
       scope: name,
       manual,
       generation,
+      reserved,
       activeHolds: active.get(name)?.n,
       jobs: usage.jobs,
       volume: usage.volume,

@@ -41,6 +41,8 @@ In the default 36-round workload, all **288 online core requests** complete. Ano
 
 The fixed rule is calculated on identical demand. The gateway results are checked against committed rows. The comparison excludes the initial trigger jobs and post-recovery probes. **Eight legitimate sensitive requests are denied** by the live system, versus four under the fixed rule. The workload deliberately submits them after a hold or budget exhaustion. Cumulative budgets persist across restarts and case closure. This experiment cannot quantify real losses avoided.
 
+[Optional reservations](docs/reservations.md) set aside at most one quarter of the existing window for verified jobs. Both reviewers and the enrolled ledger must agree. Holds, manual control and temporary limits still apply.
+
 ## Reproduce each stage
 
 | Stage | Question | Run and inspect |

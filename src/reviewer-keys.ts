@@ -1,6 +1,7 @@
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { type Reservation, reservationStatement } from './reservation-proof.ts';
 import { type Review, type Reviewer, reviewers, statement } from './review.ts';
 
 import { type Freeze, freezeStatement } from './safety.ts';
@@ -31,6 +32,11 @@ export function enroll(dir: string, create = true) {
   }
   if (keys.security === keys.owner) throw Error('Reviewer keys must be distinct');
   return keys;
+}
+export function signReservation(dir: string, role: Reviewer, value: Reservation) {
+  return sign(null, reservationStatement(role, value), readFileSync(path(dir, role))).toString(
+    'base64url',
+  );
 }
 export function signReview(dir: string, role: Reviewer, value: Review) {
   return sign(null, statement(role, value), readFileSync(path(dir, role))).toString('base64url');

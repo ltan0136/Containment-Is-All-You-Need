@@ -6,7 +6,7 @@ import { identify } from './audit.ts';
 import { type Config, scope } from './contracts.ts';
 import { authorize, Problem } from './http.ts';
 
-const principal = z.string().regex(/^[a-z][a-z0-9-]{2,47}$/);
+export const principal = z.string().regex(/^[a-z][a-z0-9-]{2,47}$/);
 const grant = z.strictObject({
   principal,
   scope,
@@ -61,5 +61,6 @@ export function identities(app: FastifyInstance, db: DatabaseSync, c: Config) {
     identify(req, `client/${actor.principal}`);
     if (actor.scope !== requested || actor.revoked !== null || Number(actor.expires) <= Date.now())
       throw new Problem(403, 'client_not_authorized');
+    return String(actor.principal);
   };
 }

@@ -7,7 +7,7 @@ import { checkCredentials, dedicated } from '../src/cluster.ts';
 import type { Service } from '../src/contracts.ts';
 import { reviewers } from '../src/review.ts';
 
-export const schemas = { gateway: 8, ledger: 3, control: 3, detector: 1 } as const;
+export const schemas = { gateway: 9, ledger: 3, control: 3, detector: 1 } as const;
 const tables: Record<Service, string[]> = {
   gateway: [
     'operations',
@@ -17,6 +17,7 @@ const tables: Record<Service, string[]> = {
     'clients',
     'temporary_limits',
     'takeovers',
+    'reservations',
     'access_log',
   ],
   ledger: ['statements', 'adjustments', 'access_log'],

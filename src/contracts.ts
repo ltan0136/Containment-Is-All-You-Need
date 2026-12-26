@@ -150,6 +150,7 @@ export type Service = 'gateway' | 'ledger' | 'control' | 'detector';
 export interface Config {
   network?: 'compose';
   autonomy?: Scope;
+  reserve?: Scope;
   dir: string;
   ports: Record<Exclude<Service, 'detector'>, number>;
   tokens: Tokens;

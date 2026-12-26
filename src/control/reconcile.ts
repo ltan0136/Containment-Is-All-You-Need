@@ -55,7 +55,19 @@ export function reconciler(c: Config, store: Repository) {
     if (x.state === 'releasing') {
       const prior = await observe(x);
       if (!prior.released) {
-        const ack = await call(c, 'gateway', 'executor', '/v1/releases', target);
+        const body = { target, ref: x.ref };
+        let ack = await call(c, 'gateway', 'release', '/v1/releases', body);
+        // Decisions committed before gateway schema v2 have no local trial receipt.
+        if (
+          ack.status === 409 &&
+          z.object({ error: z.literal('trial_required') }).safeParse(ack.data).success
+        ) {
+          const retry = await call(c, 'gateway', 'executor', '/v1/trials', body);
+          const proof = trial.parse(retry.data);
+          if (retry.status !== 200 || proof.id !== x.id || proof.ref !== x.ref)
+            throw Error('Unverified trial');
+          ack = await call(c, 'gateway', 'release', '/v1/releases', body);
+        }
         if (ack.status !== 200) throw Error('Release unavailable');
       }
       const result = await observe(x);

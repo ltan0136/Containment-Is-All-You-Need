@@ -10,7 +10,7 @@ Prefer the repository's private vulnerability reporting channel if enabled. Othe
 
 See the [threat model](docs/threat-model.md) for capabilities and acceptance criteria and the [measurement protocol](docs/evaluation.md) for the observed gaps in v0.3.0.
 
-- The gateway is the enforcement point. It owns both the business journal and local holds. It must be trusted to enforce and report them. A compromised gateway or stolen executor token can change outcomes.
+- The gateway owns the journal, [local limits](docs/local-limits.md), trial receipts and holds. The executor can disrupt sensitive operations but cannot retire a hold. The separate release capability requires a matching trial. The controller has both capabilities. A compromised gateway or common account can change outcomes.
 - The detector can read the journal and submit alerts. It cannot call the release interface with its issued capabilities. False alerts can still suspend permitted high-risk actions.
 - The Wazuh intake token authorizes a dedicated route. The controller checks the enrolled agent and business reference, then discards unrelated fields. The mapping assumes a trusted sender and one manager. It cannot prove that a source report is true.
 - The controller holds the executive capability. It brokers approval and reads evidence. The witness ledger has a separate writer and reader. A compromised controller, common OS user, local administrator or multiple colluding parties is outside the demonstrated boundary.

@@ -50,7 +50,7 @@ The durable `release_committed` event is the decision boundary. The approval win
 
 ## Limits and follow-up experiments
 
-- A queued instruction is not proof of enforcement. An unavailable controller cannot create fresh holds. Work already committed before detection remains in the journal.
+- A queued instruction is not proof of enforcement. An unavailable controller cannot create fresh holds. [Local budgets](local-limits.md) constrain new sensitive writes without a central decision. Work already committed before detection remains in the journal.
 - Backoff is bounded at 30 seconds. The worker polls up to 12 due cases at a time. This release assumes one worker and one detector per stack. A rejected detector message remains queued for operator investigation.
 - An immutable receipt is a simplified authority model. A rejected replacement does not mutate the original or automatically inform the controller. Real adapters need independent authentication, evidence freshness, correction handling and business-level reconciliation.
 - The supplementary ticket models a single correction per review. Its authenticity depends on the accounting writer. This lab cannot reverse a business action or retrieve data already delivered.

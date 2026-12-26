@@ -45,6 +45,8 @@ npm run continuity
 
 The first three synthetic exports **precede** detection. This experiment measures the persistence and scope of an existing restriction. It does not estimate detection accuracy or protection against unknown attacks.
 
+The gateway also applies [per-job, rolling and cumulative exposure limits](docs/local-limits.md) before detection, even if both control and detection are offline. A hold writer cannot retire a hold. Review the migration notes before opening an existing state directory.
+
 ## Follow one incident
 
 ```mermaid

@@ -7,6 +7,12 @@ import { client, vote } from './client.ts';
 const cfg = localConfig();
 const [cmd, arg, extra, value] = process.argv.slice(2);
 switch (cmd) {
+  case 'budget': {
+    const r = await call(cfg, 'gateway', 'executor', `/v1/budgets/${scope.parse(arg)}`);
+    console.log(r.data);
+    if (r.status !== 200) process.exitCode = 1;
+    break;
+  }
   case 'viewer':
     console.log(cfg.tokens.observer);
     break;
@@ -77,7 +83,7 @@ npm run operator -- owner ${x.id} ${x.version + 1}`);
   }
   default:
     console.error(
-      'Expected viewer | adjustment ID TICKET DELTA | recheck ID VERSION [TICKET] | example [scope] | list | inspect ID | security ID VERSION | owner ID VERSION',
+      'Expected budget SCOPE | viewer | adjustment ID TICKET DELTA | recheck ID VERSION [TICKET] | example [scope] | list | inspect ID | security ID VERSION | owner ID VERSION',
     );
     process.exitCode = 1;
 }

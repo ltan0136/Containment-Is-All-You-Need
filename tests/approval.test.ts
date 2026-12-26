@@ -105,4 +105,19 @@ test('repeated provisioning keeps separate role views and an unsigned business d
   }
   assert.equal(capabilities.control.includes('inspector'), false);
   assert.ok(roles('gateway').includes('inspector'));
+  assert.deepEqual(roles('shop'), ['client', 'continuity']);
+  assert.ok(roles('gateway').includes('continuity'));
+  for (const service of ['control', 'detector', 'bridge'])
+    assert.ok(!roles(service).includes('continuity'));
+  const root = join(c.dir, '.guard', 'compose');
+  const readers = ['continuity', 'outlet-continuity'].map((name) =>
+    readFileSync(join(root, 'operator', `${name}.token`), 'utf8').trim(),
+  );
+  assert.notEqual(readers[0], readers[1]);
+  for (const [i, service] of ['gateway', 'shop'].entries()) {
+    const config = JSON.parse(readFileSync(join(root, service, 'config.json'), 'utf8'));
+    assert.ok(config.tokens.continuity === readers[i]);
+    assert.ok(!Object.values(config.tokens).includes(readers[1 - i]));
+    assert.ok(config.tokens.client !== readers[i] && config.front !== readers[i]);
+  }
 });

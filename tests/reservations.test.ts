@@ -11,6 +11,7 @@ import { gateway } from '../src/services/gateway.ts';
 import { approveBoth, client } from '../tools/client.ts';
 import { channel } from '../tools/lab-authority.ts';
 import { bookingFor, namedClient } from '../tools/lab-reserve.ts';
+import { status } from '../tools/status.ts';
 import { deliverProposal, fixture } from './stack.ts';
 
 function job(scope: Scope, quantity?: number, requestId: string = randomUUID()): Operation {
@@ -103,6 +104,11 @@ test('reservations require scope opt-in, two exact signatures, a matching receip
   assert.ok(responses.every((r) => r.status === 200));
   assert.equal(responses.filter((r) => !(r.data as { replayed: boolean }).replayed).length, 1);
   assert.deepEqual(await reserved(c, name), { jobs: 1, volume: 2 });
+  const snapshot = await status({ ports: c.ports, gatewayKey: c.tokens.continuity });
+  assert.deepEqual(snapshot.rows.find((x) => x.scope === name)?.restriction?.reserved, {
+    jobs: 1,
+    volume: 2,
+  });
   assert.equal((await actor.submit(changed)).status, 423);
   assert.equal((await other.job(input)).status, 403);
   assert.equal((await actor.job({ ...input, quantity: 1 })).status, 409);

@@ -66,6 +66,32 @@ services:
       timeout: 3s
       retries: 12
 
+  status:
+    <<: *service
+    profiles: [ops]
+    volumes:
+      - type: bind
+        source: ./.guard/compose/operator/continuity.token
+        target: /run/status/gateway.token
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ./.guard/compose/operator/outlet-continuity.token
+        target: /run/status/outlet.token
+        read_only: true
+        bind: { create_host_path: false }
+    entrypoint:
+      - node
+      - --permission
+      - --allow-fs-read=/app/package.json
+      - --allow-fs-read=/app/node_modules
+      - --allow-fs-read=/app/src
+      - --allow-fs-read=/app/tools
+      - --allow-fs-read=/run/status/gateway.token
+      - --allow-fs-read=/run/status/outlet.token
+      - tools/status.ts
+      - --compose
+
   exercise:
     <<: *service
     profiles: [test]

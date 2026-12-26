@@ -4,6 +4,10 @@
 
 The three stages share a requirement. An interruption should remain bounded in scope, cost and authority. Each experiment states what is simulated, what actually crosses a process boundary and which durable effects are checked. See the [trust model](../SECURITY.md) before interpreting results.
 
+## Inspect a running service
+
+[Read the gateway and outlet](status.md) while control is unavailable. The integration suite checks two different orders of failure. A hold that was already installed stays in effect. A new burst elsewhere during disconnection can still commit within the local limits. The new hold appears only after control returns. The outlet test separately confirms that two queued requests survive a restart, with one committed and one retained for review after reconnection. The Compose job checks the same reader against the isolated services. These counts provide no denominator for an on-time completion rate.
+
 ## Reproduce
 
 Use an isolated checkout. Every test stack creates a temporary directory, independent credentials and loopback ports chosen by the OS. No production endpoint is configurable.

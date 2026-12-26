@@ -19,13 +19,15 @@ flowchart LR
     J --> D[Detector]
     D --> C[Controller]
     C -->|Request a hold| G
+    G -.->|Commits and restrictions| O[Read-only service status]
+    I -.->|Pending and review age| O
     H[Direct manual takeover] --> G
     L[Enrolled ledger] -->|Independent evidence| R[Reviewed recovery]
     A[Security and business reviewers] --> R
     R -->|Trial and readback| G
 ```
 
-Follow one request through both the outlet and the journal. The queue records a promise to attempt delivery. A journal row establishes a local commit. The hold readback establishes a restriction. Each fact has its own authority. A separate receipt is needed for external outcomes. Loss of the controller and loss of trust in the controller require different evidence.
+Follow one request through both the outlet and the journal. The queue records a promise to attempt delivery. A journal row establishes a local commit. The hold readback establishes a restriction. Each fact has its own authority. A separate receipt is needed for external outcomes. The [status reader](status.md) reads two separate projections without joining on customer identifiers or contacting the controller for authorization. Loss of the controller and loss of trust in the controller require different evidence.
 
 ## Where decisions live
 

@@ -19,6 +19,7 @@ export const capabilities: Record<Service, Role[]> = {
     'owner',
   ],
   gateway: [
+    'continuity',
     'inspector',
     'guardian',
     'proposer',
@@ -33,6 +34,7 @@ export const capabilities: Record<Service, Role[]> = {
   detector: ['detector', 'journal'],
 };
 export const dedicated: readonly Role[] = [
+  'continuity',
   'courier',
   'recipient',
   'inspector',

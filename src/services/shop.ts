@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { outletReader, queueIndex } from '../continuity.ts';
 import type { Config, Scope } from '../contracts.ts';
 import { key } from '../contracts.ts';
 import { database } from '../db.ts';
@@ -18,12 +19,17 @@ const batch = z.strictObject({
 
 // The shop mirrors receipts. The gateway journal is the sole business commit point.
 // A retry after response loss uses exactly the same key, even after a new hold.
-export function shop(c: Config, frontToken: string, name: Scope = 'store-A17') {
+export function shop(c: Config, frontToken: string, name: Scope = 'store-A17', reader?: string) {
+  if (
+    reader !== undefined &&
+    (!/^[a-f0-9]{64}$/.test(reader) || reader === frontToken || reader === c.tokens.client)
+  )
+    throw Error('Invalid outlet reader');
   const db = database(
     c.dir,
     'shop',
     `CREATE TABLE receipts(requestId TEXT PRIMARY KEY,seq INTEGER NOT NULL UNIQUE,ref TEXT NOT NULL,action TEXT NOT NULL,quantity INTEGER NOT NULL) STRICT;`,
-    [intakeUpgrade],
+    [intakeUpgrade, queueIndex],
   );
   const app = server(c.network ? 'shop' : undefined);
   let pending: ReturnType<typeof intake>;
@@ -32,6 +38,13 @@ export function shop(c: Config, frontToken: string, name: Scope = 'store-A17') {
   } catch (error) {
     db.close();
     throw error;
+  }
+  if (reader) {
+    const evidence = outletReader(db, name);
+    app.get('/v1/continuity', async (req) => {
+      authorize(req, { continuity: reader }, 'continuity');
+      return evidence(Date.now());
+    });
   }
   if (name !== 'store-A17') return app;
   const save = receipts(db);

@@ -26,4 +26,4 @@ The gateway enforces idempotency. Saving its receipt and marking the local reque
 
 ## Reproduction
 
-Run `node --test tests/intake.test.ts tests/shop.test.ts`. The [Compose exercise](compose.md) also stops the controller and gateway, restarts the outlet, verifies that a duplicate remains pending and that no export was accepted offline, restores the gateway and checks the original receipt. Existing holds still apply. Outlet schema v2 adds the queue and permanently associates prior receipts with the original shop.
+Run `node --test tests/intake.test.ts tests/shop.test.ts`. The [Compose exercise](compose.md) also stops the controller and gateway, restarts the outlet, verifies that a duplicate remains pending and that no export was accepted offline, restores the gateway and checks the original receipt. Existing holds still apply. Outlet schema v2 adds the queue and permanently associates prior receipts with the original shop. Schema v3 adds a partial index for [reading backlog age](status.md) without scanning completed orders. Stop and retain a matched backup before upgrading.

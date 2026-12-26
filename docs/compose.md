@@ -11,13 +11,17 @@ docker compose up -d --wait --wait-timeout 90
 docker compose run --rm --no-deps exercise prepare
 docker compose stop control
 docker compose run --rm --no-deps exercise offline
+docker compose run --rm --no-deps status
 docker compose stop gateway
 docker compose run --rm --no-deps exercise intake
 docker compose stop shop
 docker compose up -d --wait --wait-timeout 90 shop
 docker compose run --rm --no-deps exercise intake
+# Gateway evidence is unavailable. Expect a partial report and exit 1.
+docker compose run --rm --no-deps status || test "$?" -eq 1
 docker compose up -d --wait --wait-timeout 90 gateway
 docker compose run --rm --no-deps exercise settle
+docker compose run --rm --no-deps status
 docker compose up -d --wait --wait-timeout 90 control
 bash deploy/review.sh
 docker compose down
@@ -41,6 +45,8 @@ docker compose run --rm --no-deps exercise recover
 ```
 
 The host operator still owns the enrollment directory, controls Docker and can run either command. Mount separation checks process authority. It cannot establish two independent human decisions on one host.
+
+The [status reader](status.md) receives only two distinct, read-only credential mounts. Check the local hold before and after gateway loss. While the gateway is stopped, check the surviving outlet for one pending request. Treat missing output as a failed observation, even on exit 1. CI checks both the exit code and the response.
 
 The shop stores a receipt mirror with unique request and gateway sequence keys. The gateway remains the sole effect boundary. A gateway timeout on the synchronous endpoints returns 503. Retry with the same input and key to recover a receipt. A separately committed external side effect would need its own reconciliation protocol.
 

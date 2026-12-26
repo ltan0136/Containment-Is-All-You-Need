@@ -52,7 +52,7 @@ export function leases(
   );
   function active(name: Scope, now: number) {
     const row = current.get(name, now, now);
-    return row ? { ...row, ...ceilings(name) } : null;
+    return row ? { id: row.id, issued: row.issued, expires: row.expires, ...ceilings(name) } : null;
   }
   // The caller holds the gateway write transaction from re-observation through issuance.
   function request(body: unknown, now: number) {

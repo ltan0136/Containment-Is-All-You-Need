@@ -104,13 +104,32 @@ jobs:
           docker compose run --rm --no-deps exercise prepare
           docker compose stop control
           docker compose run --rm --no-deps exercise offline
+          # Read two sources without starting the missing controller or mounting its state.
+          check_online_evidence() {
+            docker compose run --rm --no-deps status --json | jq -e '
+              .schema == 1 and .health.control == "unknown" and .health.ledger == "responded" and
+              .gateway.state == "sampled" and .outlet.state == "sampled" and
+              .outlet.data.pending.count == 0 and .outlet.data.review.count == 0 and
+              any(.rows[]; .scope == "store-A17" and .lastCoreAt != null and
+                .restriction.activeHolds == 1 and .restriction.usage.volume == 15)'
+          }
+          check_online_evidence
           docker compose stop gateway
           docker compose run --rm --no-deps exercise intake
           docker compose stop shop
           docker compose up -d --wait --wait-timeout 90 shop
           docker compose run --rm --no-deps exercise intake
+          rc=0
+          sample=$(docker compose run --rm --no-deps status --json) || rc=$?
+          test "$rc" -eq 1
+          printf '%s\n' "$sample" | jq -e '
+            .gateway.state == "unknown" and .outlet.state == "sampled" and
+            .outlet.data.pending.count == 1 and .outlet.data.pending.oldestAt != null and
+            .outlet.data.review.count == 0 and
+            all(.rows[]; .activity == "unknown" and .recentCore == null and .restriction == null)'
           docker compose up -d --wait --wait-timeout 90 gateway
           docker compose run --rm --no-deps exercise settle
+          check_online_evidence
           docker compose up -d --wait --wait-timeout 90 control
           bash deploy/review.sh
   telemetry:

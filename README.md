@@ -14,6 +14,8 @@ The four processes communicate over HTTP on loopback and use four separate SQLit
 
 *The local console uses synthetic data. This payment incident is still on hold after a correction of 1,800 cents. Both reviewers must approve it.*
 
+Run `npm run resilience` after installation to check [minimum service across eight scopes](docs/resilience.md). The exercise combines outlet restart, controller loss, local limits, manual takeover and reviewed recovery. It counts both preserved requests and legitimate work denied.
+
 ## Run the failure experiment
 
 Read the [threat model and three-stage roadmap](docs/threat-model.md). Run `npm run evaluate` after installation for [matched workloads and exposure measurements](docs/evaluation.md), including an outage that begins before detection.

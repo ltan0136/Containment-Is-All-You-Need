@@ -44,6 +44,8 @@ jobs:
         run: npm run compare
       - name: Exercise independent local gateways and corroborated pressure
         run: npm run federation
+      - name: Verify per-scope continuity, bounded harm and trusted handback
+        run: npm run resilience
       - run: npm audit --omit=dev --audit-level=high
       - run: git diff --exit-code
 

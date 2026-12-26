@@ -25,15 +25,26 @@ const families = [
 ] as const;
 
 export function episodes(split: 'train' | 'validation' | 'test', perFamily = 48): Episode[] {
-  const rng = new Random(
-    MersenneTwister19937.seed({ train: 4091, validation: 7121, test: 9209 }[split]),
+  return seededEpisodes(
+    { train: 4091, validation: 7121, test: 9209 }[split],
+    perFamily,
+    split === 'test' ? 'all' : 'original',
   );
+}
+
+// Separate streams for offline experiments. The published three splits retain their exact order.
+export function seededEpisodes(
+  seed: number,
+  perFamily: number,
+  coverage: 'original' | 'all',
+): Episode[] {
+  const rng = new Random(MersenneTwister19937.seed(seed));
   const out: Episode[] = [];
   // The published benchmark covers the original four action families only.
   const actions = ['export_members', 'batch_refund', 'broadcast', 'export_report'] as const;
   for (const [group, risky, range, prior, normal, peakRange, future] of families.slice(
     0,
-    split === 'test' ? 8 : 6,
+    coverage === 'all' ? families.length : 6,
   )) {
     for (let i = 0; i < perFamily; i++) {
       const action = rng.pick(actions);

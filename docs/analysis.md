@@ -28,7 +28,7 @@ Only a review flag with at least 50% current pressure and 90% forecast pressure 
 
 The peak comparison uses one window snapshot. The live journal detector also tracks sequence, resets counters and emits alerts. A limit is a stricter decision than a review. The test split has 192 risky and 192 legitimate episodes, so these counts cannot predict alert volume at a different prevalence.
 
-Validation MAE is 0.338 against 0.454 for persistence. Test MAE is 0.377 against 0.421. On unseen maintenance traffic it rises to 0.922 against 0.539 and the planner proposes 14 unnecessary limits in 48 episodes. On unseen slow activity it proposes just 2 limits in 48 risky episodes. These failures constrain how much authority should be delegated.
+Validation MAE is 0.338 against 0.454 for persistence. Test MAE is 0.377 against 0.421. On unseen maintenance traffic it rises to 0.922 against 0.539 and the planner proposes 14 unnecessary limits in 48 episodes. On unseen slow activity it proposes just 2 limits in 48 risky episodes. These failures constrain how much authority should be delegated. A [separate maintenance study](calibration.md) measures two possible corrections on new draws and keeps this historical test intact.
 
 For a stress estimate, the evaluator replays the same synthetic future burst twice. Both paths assume two windows of prior history, no other holds and no capacity aging out during the burst. They divide future units evenly across jobs, placing remainder units first. The baseline checks single, rolling and cumulative limits. The alternative additionally applies each proposal. All jobs inherit the scenario label. The comparison omits partial windows, historical usage beyond the two windows, scheduling effects and real-world costs.
 

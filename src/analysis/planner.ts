@@ -1,6 +1,6 @@
 import { RandomForestRegression } from 'ml-random-forest';
 import { trainAnalyst, vector } from './classifier.ts';
-import { episodes } from './episodes.ts';
+import { type Episode, episodes } from './episodes.ts';
 import type { Observation } from './features.ts';
 
 export function utilization(s: Observation) {
@@ -8,8 +8,11 @@ export function utilization(s: Observation) {
 }
 
 export function trainPlanner() {
-  const train = episodes('train');
-  const analyst = trainAnalyst();
+  return fitPlanner(episodes('train'));
+}
+
+export function fitPlanner(train: Episode[]) {
+  const analyst = trainAnalyst(train);
   const model = new RandomForestRegression({
     seed: 1129,
     nEstimators: 31,

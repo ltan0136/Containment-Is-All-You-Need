@@ -17,8 +17,7 @@ export function vector(raw: Observation) {
   ];
 }
 
-export function trainAnalyst() {
-  const rows = episodes('train');
+export function trainAnalyst(rows = episodes('train')) {
   const estimator = new RandomForestClassifier({
     seed: 4431,
     nEstimators: 31,

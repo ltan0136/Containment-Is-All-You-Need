@@ -1,12 +1,47 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { localConfig } from '../src/cluster.ts';
 import { type Incident, id, scope, ticket } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
+import { fingerprint } from '../src/identity.ts';
 import { client, vote } from './client.ts';
 
 const cfg = localConfig();
 const [cmd, arg, extra, value] = process.argv.slice(2);
 switch (cmd) {
+  case 'assets': {
+    const r = await call(cfg, 'control', 'observer', '/v1/assets');
+    console.log(JSON.stringify(r.data, null, 2));
+    if (r.status !== 200) process.exitCode = 1;
+    break;
+  }
+  case 'grant-client':
+  case 'revoke-client': {
+    if (!arg || !/^[a-z][a-z0-9-]{2,47}$/.test(arg)) throw Error('Supply a unique principal name');
+    if (cmd === 'revoke-client') {
+      const r = await call(cfg, 'gateway', 'registrar', `/v1/clients/${arg}/revoke`, {});
+      console.log(r.data);
+      if (r.status !== 200) process.exitCode = 1;
+      break;
+    }
+    const name = scope.parse(extra);
+    const seconds = Number(value);
+    if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 86400)
+      throw Error('Lifetime must be 1 to 86400 seconds');
+    const file = join(cfg.dir, `client-${arg}.token`);
+    const token = randomBytes(32).toString('hex');
+    writeFileSync(file, token, { flag: 'wx', mode: 0o600 });
+    const r = await call(cfg, 'gateway', 'registrar', '/v1/clients', {
+      principal: arg,
+      scope: name,
+      digest: fingerprint(token),
+      expires: Date.now() + seconds * 1000,
+    });
+    if (r.status !== 200) throw Error('Grant unconfirmed. Check the named identity before retrying.');
+    console.log('Scoped client token saved privately at', file);
+    break;
+  }
   case 'budget': {
     const r = await call(cfg, 'gateway', 'executor', `/v1/budgets/${scope.parse(arg)}`);
     console.log(r.data);
@@ -108,7 +143,7 @@ npm run operator -- owner ${x.id} ${x.version + 1} ${x.review?.exposure}`);
   }
   default:
     console.error(
-      'Expected budget SCOPE | viewer | adjustment ID TICKET DELTA | recheck ID VERSION [TICKET] | example [scope] | list | inspect ID | security ID VERSION EXPOSURE | owner ID VERSION EXPOSURE',
+      'Expected assets | grant-client NAME SCOPE SECONDS | revoke-client NAME | budget SCOPE | viewer | adjustment ID TICKET DELTA | recheck ID VERSION [TICKET] | example [scope] | list | inspect ID | security ID VERSION EXPOSURE | owner ID VERSION EXPOSURE',
     );
     process.exitCode = 1;
 }

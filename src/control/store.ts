@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import { auditAccess, auditUpgrade } from '../audit.ts';
 import type { Alert, Config, Incident, Role } from '../contracts.ts';
 import { database, transaction } from '../db.ts';
 import { Problem } from '../http.ts';
@@ -37,7 +39,7 @@ interface Entry {
   x: Incident;
 }
 export function repository(c: Config) {
-  const db = database(c.dir, 'control', schema, [signalsUpgrade]);
+  const db = database(c.dir, 'control', schema, [signalsUpgrade, auditUpgrade]);
   db.exec(
     "UPDATE incidents SET due=0 WHERE state='review' AND json_extract(snapshot,'$.review') IS NULL",
   );
@@ -220,6 +222,17 @@ export function repository(c: Config) {
       lines.push(`boundary_transitions_total{event="${row.event}"} ${row.n}`);
     return `${lines.join('\n')}\n`;
   }
-  return { intake, get, change, approve, due, detail, list, metrics, close: () => db.close() };
+  return {
+    auditAccess: (app: FastifyInstance) => auditAccess(app, db),
+    intake,
+    get,
+    change,
+    approve,
+    due,
+    detail,
+    list,
+    metrics,
+    close: () => db.close(),
+  };
 }
 export type Repository = ReturnType<typeof repository>;

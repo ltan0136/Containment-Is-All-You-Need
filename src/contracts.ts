@@ -103,6 +103,7 @@ export const roles = [
   'detector',
   'executor',
   'release',
+  'registrar',
   'observer',
   'security',
   'owner',

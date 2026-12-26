@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { auditAccess, auditUpgrade } from '../audit.ts';
 import { adjustment, type Config, key, receipt, scope, ticket } from '../contracts.ts';
 import { database, transaction } from '../db.ts';
 import { authorize, Problem, server } from '../http.ts';
@@ -19,9 +20,11 @@ export function ledger(c: Config) {
     CREATE TRIGGER no_adjustment_delete BEFORE DELETE ON adjustments BEGIN SELECT RAISE(ABORT,'immutable'); END;
     CREATE TRIGGER no_adjustment_update BEFORE UPDATE ON adjustments BEGIN SELECT RAISE(ABORT,'immutable'); END;
   `,
+      auditUpgrade,
     ],
   );
   const app = server();
+  auditAccess(app, db);
   app.addHook('onClose', async () => db.close());
   const lookup = db.prepare('SELECT * FROM statements WHERE scope=? AND ref=?');
   app.post('/v1/receipts', async (req) => {

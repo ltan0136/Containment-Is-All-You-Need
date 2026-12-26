@@ -11,7 +11,7 @@ import { signature } from '../review.ts';
 
 export function control(c: Config) {
   const store = repository(c);
-  const app = server();
+  const app = server(c.network ? 'control' : undefined);
   store.auditAccess(app);
   app.get('/v1/assets', async (req) => {
     authorize(req, c.tokens, 'observer', 'security', 'owner');

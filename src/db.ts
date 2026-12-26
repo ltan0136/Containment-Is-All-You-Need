@@ -2,7 +2,12 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Service } from './contracts.ts';
 
-export function database(dir: string, service: Service, sql: string, upgrades: readonly string[] = []) {
+export function database(
+  dir: string,
+  service: Service | 'shop',
+  sql: string,
+  upgrades: readonly string[] = [],
+) {
   const db = new DatabaseSync(join(dir, `${service}.sqlite`));
   db.exec(
     'PRAGMA busy_timeout = 3000; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;',

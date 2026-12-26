@@ -142,6 +142,7 @@ export interface Incident extends Hold {
 }
 export type Service = 'gateway' | 'ledger' | 'control' | 'detector';
 export interface Config {
+  network?: 'compose';
   dir: string;
   ports: Record<Exclude<Service, 'detector'>, number>;
   tokens: Tokens;

@@ -23,7 +23,7 @@ export function ledger(c: Config) {
       auditUpgrade,
     ],
   );
-  const app = server();
+  const app = server(c.network ? 'ledger' : undefined);
   auditAccess(app, db);
   app.addHook('onClose', async () => db.close());
   const lookup = db.prepare('SELECT * FROM statements WHERE scope=? AND ref=?');

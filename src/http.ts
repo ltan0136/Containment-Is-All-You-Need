@@ -24,7 +24,7 @@ export function authorize(req: FastifyRequest, tokens: Tokens, ...permitted: Rol
   }
   throw new Problem(req.headers.authorization ? 403 : 401, 'unauthorized');
 }
-export function server() {
+export function server(service?: Peer | 'shop') {
   const app = fastify({
     bodyLimit: 16384,
     requestTimeout: 6000,
@@ -41,7 +41,9 @@ export function server() {
         "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'",
       )
       .header('referrer-policy', 'no-referrer');
-    if (!/^127\.0\.0\.1:\d+$/.test(req.headers.host ?? '')) throw new Problem(400, 'invalid_host');
+    const host = req.headers.host ?? '';
+    if (!/^127\.0\.0\.1:\d+$/.test(host) && (!service || host !== `${service}:${req.socket.localPort}`))
+      throw new Problem(400, 'invalid_host');
   });
   app.setErrorHandler((err, _req, res) => {
     if (err instanceof Problem) return res.status(err.status).send({ error: err.message });
@@ -61,7 +63,7 @@ export function server() {
   return app;
 }
 export function origin(config: Config, peer: Peer) {
-  return `http://127.0.0.1:${config.ports[peer]}`;
+  return `http://${config.network === 'compose' ? peer : '127.0.0.1'}:${config.ports[peer]}`;
 }
 export async function call(config: Config, peer: Peer, role: Role, path: string, body?: unknown) {
   const token = config.tokens[role];

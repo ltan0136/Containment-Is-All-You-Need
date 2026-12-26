@@ -1,0 +1,77 @@
+x-service: &service
+  image: containment-lab:local
+  user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+  networks: [lab]
+  pids_limit: 128
+
+services:
+  gateway:
+    <<: *service
+    build: .
+    command: ["node", "src/container.ts", "gateway"]
+    volumes:
+      - ./.guard/compose/gateway/config.json:/run/guard/config.json:ro
+      - ./.guard/compose/gateway/state:/state
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8411/healthz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  ledger:
+    <<: *service
+    command: ["node", "src/container.ts", "ledger"]
+    volumes:
+      - ./.guard/compose/ledger/config.json:/run/guard/config.json:ro
+      - ./.guard/compose/ledger/state:/state
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8412/healthz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  control:
+    <<: *service
+    command: ["node", "src/container.ts", "control"]
+    volumes:
+      - ./.guard/compose/control/config.json:/run/guard/config.json:ro
+      - ./.guard/compose/control/state:/state
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8410/healthz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  detector:
+    <<: *service
+    command: ["node", "src/container.ts", "detector"]
+    volumes:
+      - ./.guard/compose/detector/config.json:/run/guard/config.json:ro
+      - ./.guard/compose/detector/state:/state
+
+  shop:
+    <<: *service
+    command: ["node", "src/container.ts", "shop"]
+    volumes:
+      - ./.guard/compose/shop/config.json:/run/guard/config.json:ro
+      - ./.guard/compose/shop/state:/state
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8413/healthz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  exercise:
+    <<: *service
+    profiles: [test]
+    volumes:
+      - ./.guard/compose/operator:/operator:ro
+    entrypoint: ["node", "tools/compose-check.ts"]
+
+networks:
+  lab:
+    internal: true

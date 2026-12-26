@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import type { Config } from '../src/contracts.ts';
+import { call } from '../src/http.ts';
+import { fingerprint } from '../src/identity.ts';
+import { approveBoth, client } from './client.ts';
+
+const c: Config = JSON.parse(readFileSync('/operator/config.json', 'utf8'));
+const { front, outbound } = JSON.parse(readFileSync('/operator/shop.json', 'utf8'));
+const order = client(c, 'store-A17', 'A17-sale', 1900);
+async function post(kind: 'sales' | 'exports', key: string) {
+  const r = await fetch(`http://shop:8413/v1/${kind}`, {
+    method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.timeout(6000),
+    headers: { authorization: `Bearer ${front}`, 'content-type': 'application/json' },
+    body: JSON.stringify(
+      kind === 'sales'
+        ? { ref: key, requestId: key, cents: 1900 }
+        : { ref: 'A17-sale', requestId: key, rows: 5 },
+    ),
+  });
+  return { status: r.status, data: await r.json() };
+}
+switch (process.argv[2]) {
+  case 'prepare': {
+    const r = await call(c, 'gateway', 'registrar', '/v1/clients', {
+      principal: 'outlet-a17',
+      digest: fingerprint(outbound),
+      scope: 'store-A17',
+      expires: Date.now() + 3600000,
+    });
+    assert.equal(r.status, 200);
+    assert.equal((await post('sales', 'A17-sale')).status, 200);
+    assert.equal((await post('sales', 'A17-sale')).data.replayed, true);
+    for (let i = 0; i < 3; i++) assert.equal((await post('exports', `export-${i}`)).status, 200);
+    await order.find((i) => i.state === 'waiting', 30000);
+    assert.equal((await post('exports', 'locked')).status, 423);
+    assert.equal(
+      (await client({ ...c, tokens: { client: outbound } }, 'store-B03', 'peer', 10).core()).status,
+      403,
+    );
+    break;
+  }
+  case 'offline': {
+    assert.equal((await post('sales', 'A17-offline')).status, 200);
+    assert.equal((await post('exports', 'blocked-offline')).status, 423);
+    assert.equal((await post('exports', 'export-1')).data.replayed, true);
+    break;
+  }
+  case 'recover': {
+    assert.equal((await order.record()).status, 200);
+    const x = await order.find((i) => i.state === 'review', 30000);
+    assert.equal(x.review?.exposure, 15);
+    await approveBoth(c, x);
+    await order.find((i) => i.state === 'closed', 30000);
+    assert.equal((await post('exports', 'after')).status, 200);
+    break;
+  }
+  default:
+    throw Error('Expected prepare, offline or recover');
+}
+console.log('Container check passed', process.argv[2]);

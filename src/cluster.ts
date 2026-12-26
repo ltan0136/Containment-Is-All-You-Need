@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { type Config, type Role, roles, type Service, type Tokens } from './contracts.ts';
 import { enroll } from './reviewer-keys.ts';
 
-const capabilities: Record<Service, Role[]> = {
+export const capabilities: Record<Service, Role[]> = {
   control: [
     'wazuh',
     'receipt_reader',

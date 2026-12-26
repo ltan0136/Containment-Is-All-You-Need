@@ -8,6 +8,7 @@
     "node": ">=24.14.0 <25"
   },
   "scripts": {
+    "provision": "node tools/provision.ts",
     "start": "node src/start.ts",
     "demo": "node tools/demo.ts",
     "test": "node --test --test-concurrency=1 tests/*.test.ts",

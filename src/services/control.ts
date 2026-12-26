@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { assets } from '../assets.ts';
-import { alert, type Config, id, receipt, ticket } from '../contracts.ts';
+import { alert, type Config, type Incident, id, receipt, ticket } from '../contracts.ts';
 import { requestRecheck } from '../control/evidence.ts';
 import { reconciler } from '../control/reconcile.ts';
 import { repository } from '../control/store.ts';
@@ -10,6 +10,10 @@ import { normalizeLog } from '../integrations/otlp.ts';
 import { incoming } from '../integrations/wazuh.ts';
 import { signature } from '../review.ts';
 
+// Review signatures stay in durable control state and the gateway command path.
+function visible({ signatures: _signatures, ...snapshot }: Incident) {
+  return snapshot;
+}
 export function control(c: Config) {
   const store = repository(c);
   const app = server(c.network ? 'control' : undefined);
@@ -37,11 +41,16 @@ export function control(c: Config) {
   });
   app.get('/v1/incidents', async (req) => {
     authorize(req, c.tokens, 'observer', 'security', 'owner');
-    return store.list();
+    return store.list().map(visible);
   });
   app.get('/v1/incidents/:id', async (req) => {
     authorize(req, c.tokens, 'observer', 'security', 'owner');
-    return store.detail(z.object({ id }).parse(req.params).id);
+    const { x, history, ...data } = store.detail(z.object({ id }).parse(req.params).id);
+    return {
+      ...data,
+      x: visible(x),
+      history: history.map((row) => ({ ...row, snapshot: visible(row.snapshot) })),
+    };
   });
   app.post('/v1/alerts', async (req, res) => {
     authorize(req, c.tokens, 'detector');
@@ -56,7 +65,7 @@ export function control(c: Config) {
       .strictObject({ version: z.number().int().positive(), proof: signature.optional() })
       .parse(req.body);
     const incident = z.object({ id }).parse(req.params);
-    return store.approve(incident.id, role, version, proof);
+    return visible(store.approve(incident.id, role, version, proof));
   });
   app.post('/v1/integrations/wazuh', async (req, res) => {
     authorize(req, c.tokens, 'wazuh');
@@ -92,7 +101,7 @@ export function control(c: Config) {
     const input = z
       .strictObject({ version: z.number().int().positive(), ticket: ticket.optional() })
       .parse(req.body);
-    return requestRecheck(c, store, p.id, input.version, input.ticket);
+    return visible(await requestRecheck(c, store, p.id, input.version, input.ticket));
   });
   return app;
 }

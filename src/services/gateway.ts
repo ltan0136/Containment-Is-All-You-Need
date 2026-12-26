@@ -20,7 +20,7 @@ import { authorize, Problem, server } from '../http.ts';
 import { identities, identityUpgrade } from '../identity.ts';
 
 import { leases, leaseUpgrade, proposal } from '../leases.ts';
-import { reviewers, signedReview, validVote } from '../review.ts';
+import { type Review, review, reviewers, signedReview, validVote } from '../review.ts';
 
 import { freezeCommand, prepareReturn, returnCommand, safety, safetyUpgrade } from '../safety.ts';
 import { attestation, awaitIssuance, witnessed } from '../witness.ts';
@@ -97,6 +97,33 @@ export function gateway(c: Config) {
     if (row.scope !== h.scope || row.action !== h.action) throw new Problem(409, 'hold_target_changed');
     return row;
   }
+
+  // Reviewers can check a proposed statement without gaining execution authority.
+  // The final trial repeats this check inside the same transaction as the probe.
+  function requireImpact(r: Review, now: number) {
+    const target = hold.parse({ id: r.id, scope: r.scope, action: r.action });
+    if (requireSame(target).released) throw new Problem(409, 'inactive_hold');
+    const anchor = db.prepare('SELECT anchor FROM holds WHERE id=?').get(r.id)?.anchor;
+    const totals = budget.read(r.scope, now).usage;
+    if (
+      r.purpose !== undefined ||
+      r.activeHolds !== undefined ||
+      r.deadline <= now ||
+      r.deadline > now + c.approvalMs ||
+      (r.generation ?? 0) !== safetyMode.requireManaged(r.scope) ||
+      (anchor !== null && anchor !== r.ref) ||
+      r.units !== lookup.get(r.scope, r.ref)?.units ||
+      r.exposure !== totals.volume ||
+      r.jobs !== totals.jobs
+    )
+      throw new Problem(409, 'unverified_review');
+  }
+  app.post('/v1/review-checks', async (req) => {
+    authorize(req, c.tokens, 'inspector');
+    const facts = review.parse(req.body);
+    requireImpact(facts, Date.now());
+    return { matched: true, id: facts.id };
+  });
 
   // Both the hold and each business write serialize on the gateway database.
   // A replay of a committed request returns its original result, never a second effect.
@@ -278,25 +305,16 @@ export function gateway(c: Config) {
     const { target, ref, approval, witness } = trialCommand.parse(req.body);
     await awaitIssuance(witness);
     return transaction(db, () => {
-      if (requireSame(target).released) throw new Problem(409, 'inactive_hold');
       if (!approval) throw new Problem(409, 'signed_review_required');
       const { review: r, signatures } = approval;
       const now = Date.now();
-      const anchor = db.prepare('SELECT anchor FROM holds WHERE id=?').get(target.id)?.anchor;
-      const totals = budget.read(target.scope, now).usage;
+      requireImpact(r, now);
       if (
-        r.purpose !== undefined ||
-        r.activeHolds !== undefined ||
-        (r.generation ?? 0) !== safetyMode.requireManaged(target.scope) ||
         r.id !== target.id ||
         r.scope !== target.scope ||
         r.action !== target.action ||
         r.ref !== ref ||
-        (anchor !== null && anchor !== ref) ||
         !witnessed(c, r, witness, now) ||
-        r.units !== lookup.get(target.scope, ref)?.units ||
-        r.exposure !== totals.volume ||
-        r.jobs !== totals.jobs ||
         !reviewers.every((role) => validVote(c, role, r, signatures[role]))
       )
         throw new Problem(409, 'unverified_review');

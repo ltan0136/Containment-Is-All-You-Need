@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { capabilities, localConfig } from '../src/cluster.ts';
+import { reviewers } from '../src/review.ts';
 
 const root = resolve('.guard/compose');
 const operator = join(root, 'operator');
@@ -33,7 +34,30 @@ for (const [service, roles] of Object.entries(capabilities)) {
   const tokens = Object.fromEntries(roles.map((role) => [role, c.tokens[role]]));
   provision(service, { ...c, dir: '/state', network: 'compose', tokens });
 }
-provision('operator', { ...c, dir: '/operator', network: 'compose' });
+// The host retains the bootstrap directory. No container receives the whole directory.
+provision('exercise', {
+  ...c,
+  dir: '/operator',
+  network: 'compose',
+  tokens: {
+    client: c.tokens.client,
+    accounting: c.tokens.accounting,
+    registrar: c.tokens.registrar,
+    observer: c.tokens.observer,
+  },
+});
+for (const role of reviewers) {
+  provision(`review-${role}`, {
+    ...c,
+    dir: '/review',
+    network: 'compose',
+    tokens: {
+      [role]: c.tokens[role],
+      inspector: c.tokens.inspector,
+      receipt_reader: c.tokens.receipt_reader,
+    },
+  });
+}
 provision('bridge', { ...c, dir: '/state', network: 'compose', tokens: { wazuh: c.tokens.wazuh } });
 const env = join(root, 'collector.env');
 const content = `GUARD_OTLP=${c.tokens.otel}\n`;

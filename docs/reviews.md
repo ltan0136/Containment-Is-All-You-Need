@@ -19,8 +19,16 @@ For the local CLI use `npm run operator -- inspect ID`, then `npm run operator -
 
 The CLI uses [Node Ed25519 signing and verification](https://nodejs.org/docs/latest-v24.x/api/crypto.html) over the schema-ordered, role-bound statement in [review.ts](../src/review.ts). The controller checks the vote and OPA eligibility. The gateway checks a fresh [independent ledger confirmation](witness.md), both signatures, local anchor, hold, expiry and its own usage totals before running the rollback-only trial. It persists the exact signed decision with a successful trial. Release delivery must match that decision, including on retry. Delivery can finish after expiry following a durable commitment. The gateway cannot independently observe later evidence at the controller. A compromised control plane can withhold data, delay delivery or reuse an already authorized trial for its original case.
 
+## Checks before signing
+
+The operator CLI and [isolated reviewers](compose.md) compare the exact case, current version, deadline, matched units and explicitly supplied exposure before signing. The reviewer contacts the gateway directly using the `inspector` capability. The gateway checks the active hold, original reference when recorded, takeover generation, measured jobs and volume. The reviewer also obtains a fresh attestation from the enrolled ledger for this specific review. Missing or inconsistent answers stop the command without a vote. The gateway repeats its checks at the final trial because local conditions may change after the first signature.
+
+The inspector can check an impact statement. It cannot create a hold, write a business operation, run a trial or release anything. Signatures are retained in the private control history for the command path. Read APIs, voting responses and timeline exports omit them. Observers still see which roles voted and the facts they reviewed. Treat exported business references as sensitive.
+
 ## Upgrade
 
 Stop all processes and back up the complete state directory including keys. Control schema v2 backfills original signals and preserves existing case IDs. Gateway v3 creates a separate signed trial table. Unsigned pending approvals must be reviewed again. A legacy release already observed as retired closes by readback. A pending unsigned release with an active hold goes through fresh review. Existing parallel holds are never silently merged or retired during migration.
+
+Stop the stack before upgrading. The launcher adds a dedicated `.guard/inspector.token`. Run `npm run provision` again before recreating Compose services. Deploy compatible gateway and reviewer versions together. Earlier operator configuration files can remain on the host and should stay private.
 
 The parent creates local reviewer files under the private state directory. Only public keys are passed to services. Protect backups, use the same enrollment on restart and do not treat a shared account as real key isolation. A late response or a stale snapshot cannot override a newer control version.

@@ -5,7 +5,8 @@ import { localConfig } from '../src/cluster.ts';
 import { type Incident, id, scope, ticket } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
 import { fingerprint } from '../src/identity.ts';
-import { client, vote } from './client.ts';
+import { approveIncident } from './approval.ts';
+import { client } from './client.ts';
 
 const cfg = localConfig();
 const [cmd, arg, extra, value] = process.argv.slice(2);
@@ -112,33 +113,8 @@ npm run operator -- owner ${x.id} ${x.version + 1} ${x.review?.exposure}`);
   }
   case 'security':
   case 'owner': {
-    const current = await call(cfg, 'control', cmd, `/v1/incidents/${id.parse(arg)}`);
-    const x = (current.data as { x?: Incident }).x;
-    if (
-      !x?.review ||
-      x.id !== arg ||
-      x.review.id !== arg ||
-      x.scope !== x.review.scope ||
-      x.action !== x.review.action ||
-      x.ref !== x.review.ref ||
-      x.review.units !== x.expected ||
-      x.actual !== x.expected ||
-      x.review.deadline !== x.deadline ||
-      x.review.deadline <= Date.now() ||
-      x.review.deadline > Date.now() + cfg.approvalMs ||
-      x.review.signals !== (x.signalCount ?? 1) ||
-      x.review.ticket !== (x.adjustment?.ticket ?? null) ||
-      x.state !== 'review' ||
-      x.version !== Number(extra) ||
-      !value ||
-      Number(value) !== x.review.exposure
-    )
-      throw Error(
-        'Inspect the current review and supply VERSION and independently verified scope total',
-      );
-    const response = await vote(cfg, x, cmd);
-    console.log(response.data);
-    if (response.status !== 200) process.exitCode = 1;
+    if (!extra || !value) throw Error('Supply VERSION and independently verified EXPOSURE');
+    console.log(await approveIncident(cfg, cmd, arg, Number(extra), Number(value)));
     break;
   }
   default:

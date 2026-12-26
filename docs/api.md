@@ -23,6 +23,7 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | 8411 | GET `/v1/records/{scope}/{ref}` | executor | Expected amount or count |
 | 8411 | POST `/v1/holds` | executor | Set an incident-specific hold with an immutable `ref` |
 | 8411 | GET `/v1/holds/{id}` | executor | Read local state and remaining hold count |
+| 8411 | POST `/v1/review-checks` | inspector | Check proposed review facts against the current hold, generation and local impact. Returns `{matched:true,id}` without authorizing a trial |
 | 8411 | POST `/v1/trials` | executor | Rollback-only operation and denial probe |
 | 8411 | POST `/v1/releases` | release | Retire one tried hold ID |
 | 8411 | GET `/v1/budgets/{scope}` | executor | Read rolling and cumulative usage and ceilings |
@@ -75,7 +76,7 @@ The journal detector sends the following normalized envelope to `/v1/alerts`. Th
 
 The allowed rule depends on the registered scope. Accepted levels are 12–16. A scope cannot be a wildcard. A matching event ID can be replayed safely. The detector is a trusted input source and must ensure references are meaningful.
 
-An approval takes `{version,proof}`. The role comes from the token. The proof signs the current review as that role. A new hold takes `{id,scope,action,ref}`. The `target` in a trial or release contains `{id,scope,action}`. A trial takes `{target,ref,approval,witness}` and a release takes `{target,ref,approval}`. Approval contains the exact review and both signatures. The release credential is separate. See [review semantics](reviews.md) and [local limits](local-limits.md).
+An approval takes `{version,proof}`. The role comes from the token. The proof signs the current review as that role. Incident lists, detail and history snapshots and vote responses omit raw signatures. A new hold takes `{id,scope,action,ref}`. The `target` in a trial or release contains `{id,scope,action}`. A trial takes `{target,ref,approval,witness}` and a release takes `{target,ref,approval}`. Approval contains the exact review and both signatures. The release credential is separate. See [review semantics](reviews.md) and [local limits](local-limits.md).
 
 ## Interpreting failure
 

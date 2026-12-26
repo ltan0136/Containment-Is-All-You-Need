@@ -18,11 +18,22 @@ export const capabilities: Record<Service, Role[]> = {
     'security',
     'owner',
   ],
-  gateway: ['guardian', 'proposer', 'analyst', 'registrar', 'journal', 'client', 'executor', 'release'],
+  gateway: [
+    'inspector',
+    'guardian',
+    'proposer',
+    'analyst',
+    'registrar',
+    'journal',
+    'client',
+    'executor',
+    'release',
+  ],
   ledger: ['accounting', 'receipt_reader'],
   detector: ['detector', 'journal'],
 };
 const dedicated: readonly Role[] = [
+  'inspector',
   'guardian',
   'proposer',
   'analyst',

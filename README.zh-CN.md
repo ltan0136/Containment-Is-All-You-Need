@@ -1,6 +1,6 @@
 # Containment Is All You Need
 
-**v1.6.0 · 自主网络防御实验系统**　[English](README.md)　[威胁模型](docs/threat-model.md)　[验收方法](docs/verification.md)　[安全边界](SECURITY.md)
+**v1.7.0 · 自主网络防御实验系统**　[English](README.md)　[威胁模型](docs/threat-model.md)　[验收方法](docs/verification.md)　[安全边界](SECURITY.md)
 
 **银行暂停有争议的外发，仍能出具新报表。门店暂停会员资料导出，仍能继续收银。** 如果总部控制服务同时掉线，本地还能执行哪些决定？谁有权恢复？
 
@@ -33,6 +33,8 @@ npm run restore-drill
 [恢复演习](docs/restore.md)用隔离副本重新启动四个服务，复核重复退款、银行报表外发差异、积压群发告警和接管前的审批。命令只接受自己创建的合成数据。
 
 [离线对账](docs/outcomes.md)核对批准内容、网关扣记和独立回执。运行 `npm run reconcile`，可查看为何账本上签收一致的 6 件包裹仍待网关确认。重复回执不会重复计数。
+
+[业务约束对照](docs/business-comparison.md)用 `npm run business:compare` 对同一批请求回放四种策略。分别核对原单余额、收件人与版本、预留额度对风险量和正常业务延误的影响。分次退款只在离线实验中模拟。
 
 [离线自检](docs/doctor.md)默认只检查运行环境和策略。停掉本地四个进程后，可用 `npm run doctor -- --state .guard` 在临时副本上核对暂停状态、人工接管代次、累计用量和待发送的告警。检查通过也可能仍有业务暂停，输出不会解除限制。
 

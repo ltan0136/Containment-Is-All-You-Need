@@ -11,7 +11,7 @@ import { gateway } from '../src/services/gateway.ts';
 import { approveBoth, client } from '../tools/client.ts';
 import { channel } from '../tools/lab-authority.ts';
 import { bookingFor, namedClient } from '../tools/lab-reserve.ts';
-import { fixture } from './stack.ts';
+import { deliverProposal, fixture } from './stack.ts';
 
 function job(scope: Scope, quantity?: number, requestId: string = randomUUID()): Operation {
   return {
@@ -227,7 +227,7 @@ test('a reduction after booking still applies at execution and the failed debit 
   assert.equal((await actor.submit(signed)).status, 200);
   for (let i = 0; i < 3; i++) assert.equal((await actor.job(job(name, 40))).status, 200);
   const sample = await call(c, 'gateway', 'analyst', `/v1/observations/${name}`);
-  const result = await call(c, 'gateway', 'proposer', '/v1/proposals', {
+  const result = await deliverProposal(c, {
     id: randomUUID(),
     request: 'tighten',
     scope: name,

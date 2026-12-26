@@ -1,6 +1,6 @@
 # Containment Is All You Need
 
-**v1.6.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
+**v1.7.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
 
 **A bank desk can keep issuing statements while disputed external deliveries stay on hold. A store can keep taking payments while bulk exports stop.** What happens if the controller goes offline before the incident is resolved?
 
@@ -33,6 +33,8 @@ npm run restore-drill
 [Rehearse recovery](docs/restore.md) in a fresh lab. The command checks duplicate refunds, a report discrepancy, undelivered alerts and approvals that predate manual control. It accepts no external paths.
 
 [Offline reconciliation](docs/outcomes.md) compares approved terms, local debits and independent evidence. Run `npm run reconcile` to see how a matching receipt can still be pending at the gateway. Repeated evidence does not add a second debit.
+
+[Compare business constraints](docs/business-comparison.md) with `npm run business:compare`. Replay the same work under four policies. Check how much normal demand was delayed or lost alongside risky admissions. Partial refunds are an offline scenario.
 
 [Offline diagnostics](docs/doctor.md) check the policy without starting the lab. With the local stack stopped, `npm run doctor -- --state .guard` inspects an isolated copy for outstanding holds, takeover generations, usage and pending signals.
 

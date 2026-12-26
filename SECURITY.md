@@ -32,6 +32,8 @@ The bootstrap client can operate in the original eight scopes subject to any del
 
 The [offline outcome report](docs/outcomes.md) accepts synthetic, detached evidence. It never authenticates a batch, authorizes a retry, changes a balance or releases a hold. Use each drill export separately. Even the minimized counts and correlations can be sensitive. Keep live identifiers, credentials and raw telemetry out of the input.
 
+The [business comparison](docs/business-comparison.md) accepts only built-in workloads. Its partial refunds and reservation decisions exist in a disposable in-memory simulation. A positive measurement cannot authorize a refund, a distribution or a live policy change. CI compares both offline commands with runs under restricted Node file permissions.
+
 [Independent ledger confirmation](docs/witness.md) is required before a new gateway trial. Reviewers, the ledger and local deployment must protect distinct signing keys. The ledger signature confirms a receipt match. A dishonest, enrolled ledger remains a trust dependency.
 
 The [direct takeover channel](docs/takeover.md) can freeze sensitive requests during controller loss. The signed local order has no time-based release. Changing generations invalidates stale incident authorizations. Returning control requires an operator decision about the state of the controller that software here cannot establish on its own.

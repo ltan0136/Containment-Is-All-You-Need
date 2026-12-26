@@ -6,6 +6,7 @@ import type { Observation } from './features.ts';
 // The workload generator owns labels. Neither labels nor future values enter scoring.
 export interface Episode {
   group: string;
+  action: keyof typeof limits;
   observed: Observation;
   risky: boolean;
   nextJobs: number;
@@ -33,7 +34,8 @@ export function episodes(split: 'train' | 'validation' | 'test', perFamily = 48)
     split === 'test' ? 8 : 6,
   )) {
     for (let i = 0; i < perFamily; i++) {
-      const maxVolume = rng.pick(Object.values(limits)).window;
+      const action = rng.pick(Object.keys(limits) as (keyof typeof limits)[]);
+      const maxVolume = limits[action].window;
       const jobs = Math.min(maxVolume, rng.integer(range[0], range[1]));
       const peak = Math.min(jobs, rng.integer(peakRange[0], peakRange[1]));
       const refs = peak === 1 ? jobs : rng.integer(Math.ceil(jobs / peak), jobs - peak + 1);
@@ -61,7 +63,7 @@ export function episodes(split: 'train' | 'validation' | 'test', perFamily = 48)
         maxJobs: jobLimits.window,
         maxVolume,
       };
-      out.push({ group, risky, observed, nextJobs, nextVolume });
+      out.push({ group, action, risky, observed, nextJobs, nextVolume });
     }
   }
   return out;

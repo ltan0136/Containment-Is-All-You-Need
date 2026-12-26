@@ -92,6 +92,8 @@ Finish a scope's existing review before repeating the example for that scope. Us
 
 With a running stack, use `npm run advise -- store-A17` for [local model triage](docs/analysis.md). A seeded random forest receives only numeric aggregates and has no authority to change business state. Synthetic training does not establish field accuracy.
 
+Run `npm run benchmark` offline to compare forecast errors and missed cases on held-out episodes. The report separates risky and legitimate work that a proposed cap could withhold, in the units of each business.
+
 The optional [Linux Compose exercise](docs/compose.md) adds a separate retail service, scoped credentials, per-service mounts and an outage during live business requests.
 
 [Operations](docs/operations.md) covers named business clients, expiry, revocation, asset dependencies and the read-only access audit.

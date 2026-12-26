@@ -151,6 +151,7 @@ export interface Config {
   network?: 'compose';
   autonomy?: Scope;
   reserve?: Scope;
+  delivery?: Scope[];
   dir: string;
   ports: Record<Exclude<Service, 'detector'>, number>;
   tokens: Tokens;

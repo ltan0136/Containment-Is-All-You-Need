@@ -31,12 +31,22 @@ export function auditAccess(app: FastifyInstance, db: DatabaseSync) {
     // Suppress successful idle polling. Never store literal URLs, bearer strings, payloads or free text.
     if (res.statusCode === 200 && req.method === 'GET' && path === '/v1/journal') return;
     const body = req.body as
-      | { target?: unknown; intent?: { job?: unknown }; job?: unknown }
+      | {
+          target?: unknown;
+          intent?: { job?: unknown };
+          job?: unknown;
+          source?: unknown;
+          withdrawal?: unknown;
+        }
       | undefined;
     const p = fields.safeParse(req.params).data;
     const b = fields.safeParse(body?.target ?? body).data;
     const booked = path.startsWith('/v1/reservations') || path === '/v1/reservation-attestations';
-    const target = booked ? fields.safeParse(body?.intent?.job ?? body?.job).data : undefined;
+    const delivery = path.startsWith('/v1/delivery');
+    const target =
+      booked || delivery
+        ? fields.safeParse(body?.intent?.job ?? body?.job ?? body?.source ?? body?.withdrawal).data
+        : undefined;
     const reservationId = booked ? fields.safeParse(body?.intent).data?.id : undefined;
     const role = actors.get(req) ?? 'unverified';
     const subject =

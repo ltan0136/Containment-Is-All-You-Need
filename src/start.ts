@@ -1,12 +1,21 @@
 import { cluster, localConfig } from './cluster.ts';
 import { scope } from './contracts.ts';
+import { deliveryScope } from './delivery-proof.ts';
 import { origin } from './http.ts';
 
 const config = localConfig();
 for (let i = 2; i < process.argv.length; i += 2) {
   const flag = process.argv[i];
+  if (flag === '--delivery') {
+    const name = deliveryScope.parse(process.argv[i + 1]);
+    config.delivery ??= [];
+    if (config.delivery.includes(name)) throw Error('Duplicate distribution scope');
+    config.delivery.push(name);
+    console.log(`Enrolling persistent delivery checks for ${name}`);
+    continue;
+  }
   if ((flag !== '--autonomy' && flag !== '--reserve') || !process.argv[i + 1])
-    throw Error('Usage: npm start -- [--autonomy SCOPE] [--reserve SCOPE]');
+    throw Error('Usage: npm start -- [--autonomy SCOPE] [--reserve SCOPE] [--delivery SCOPE]...');
   const feature = flag === '--reserve' ? 'reserve' : 'autonomy';
   if (config[feature]) throw Error('Each feature is limited to one scope');
   config[feature] = scope.parse(process.argv[i + 1]);

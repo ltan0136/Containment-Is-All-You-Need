@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { auditAccess, auditUpgrade } from '../audit.ts';
 import { adjustment, type Config, key, receipt, scope, ticket } from '../contracts.ts';
 import { database, transaction } from '../db.ts';
+import { intent } from '../delivery-proof.ts';
 import { authorize, Problem, server } from '../http.ts';
 
 import { reservation } from '../reservation-proof.ts';
@@ -31,6 +32,12 @@ export function ledger(c: Config) {
   auditAccess(app, db);
   app.addHook('onClose', async () => db.close());
   const attest = witness(c, db);
+  app.post('/v1/delivery-attestations', async (req) => {
+    authorize(req, c.tokens, 'receipt_reader');
+    const facts = intent.parse(req.body);
+    await awaitTimestamp(facts.issued);
+    return transaction(db, () => attest(facts));
+  });
   app.post('/v1/reservation-attestations', async (req) => {
     authorize(req, c.tokens, 'receipt_reader');
     const facts = reservation.parse(req.body);

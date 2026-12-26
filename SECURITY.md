@@ -28,6 +28,8 @@ The [optional agent](docs/autonomy.md) combines that read role with a proposer i
 
 The bootstrap client can operate in any registered scope. Use [named, expiring credentials](docs/operations.md) for scoped callers. The registrar is trusted to issue and revoke clients, with no authority to release a hold. Access logs are local response records and can have crash gaps.
 
+[Enrolled bank and social scopes](docs/delivery.md) persist owner-approved source revisions and withdrawn recipient handles. The owner is trusted to maintain an accurate directory. Delayed or missing withdrawals can leave stale permission. The registrar transports these messages and both reviewers approve an exact delivery. The lab has no external mail or social integration. Protect its private directory and opaque identifiers.
+
 [Independent ledger confirmation](docs/witness.md) is required before a new gateway trial. Reviewers, the ledger and local deployment must protect distinct signing keys. The ledger signature confirms a receipt match. A dishonest, enrolled ledger remains a trust dependency.
 
 The [direct takeover channel](docs/takeover.md) can freeze sensitive requests during controller loss. The signed local order has no time-based release. Changing generations invalidates stale incident authorizations. Returning control requires an operator decision about the state of the controller that software here cannot establish on its own.

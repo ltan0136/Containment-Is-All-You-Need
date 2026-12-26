@@ -13,6 +13,11 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | 8411 | POST `/v1/safety/prepare` | guardian | Prepare return facts for one scope and reference |
 | 8411 | POST `/v1/safety/resume` | guardian | Return after two signatures, a ledger match and a trial |
 | 8413 | POST `/v1/intake`, GET `/v1/intake/{requestId}` and POST `/v1/intake/{requestId}/confirm` | outlet front | [Provisional core requests and readback](degraded-service.md) |
+| 8411 | POST `/v1/delivery/sources` or `/v1/delivery/withdrawals` | registrar | Carry an owner-signed [source revision or scope withdrawal](delivery.md) |
+| 8411 | POST `/v1/delivery/prepare` | named client | Bind an exact selection and version to a sensitive job |
+| 8411 | POST `/v1/delivery/check` | inspector | Recompute a proposed selection |
+| 8412 | POST `/v1/delivery-attestations` | receipt_reader | Witness the signed intent's original unit count |
+| 8411 | POST `/v1/delivery/commit` | named client | Check both approvals and witness, then debit selected volume once |
 | 8411 | POST `/v1/reservations/prepare` | named client | Prepare a [time-limited capacity claim](reservations.md) for an exact sensitive operation |
 | 8411 | POST `/v1/reservations/check` | inspector | Recompute the draft from local facts without booking it |
 | 8411 | POST `/v1/reservations` | named client | Book after two signatures and an independent receipt match |

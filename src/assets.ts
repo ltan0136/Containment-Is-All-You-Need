@@ -16,6 +16,8 @@ const snapshot = z.object({
   usage: z.object({ jobs: count, volume: count, recentJobs: count, recentVolume: count }),
   reserved: z.object({ jobs: count, volume: count }).optional(),
   activeHolds: count,
+  deliveryRequired: z.boolean().optional(),
+  delivery: z.object({ awaiting: count, partial: count, confirmed: count, conflict: count }).optional(),
   safety: z.object({ generation: count, manual: z.boolean() }),
   temporary: z.object({ issued: count, expires: count, jobs: count, volume: count }).nullable(),
 });
@@ -30,6 +32,11 @@ export function budgetSnapshot(name: Scope, input: unknown) {
   const room = reservationCap(name);
   if (
     b.scope !== name ||
+    !!b.deliveryRequired !== !!b.delivery ||
+    (b.delivery &&
+      (!['broadcast', 'export_report'].includes(b.action) ||
+        b.delivery.awaiting + b.delivery.partial + b.delivery.confirmed + b.delivery.conflict >
+          u.jobs)) ||
     b.action !== scopes[name].risk ||
     !isDeepStrictEqual(b.limits, limits[scopes[name].risk]) ||
     !isDeepStrictEqual(b.jobLimits, jobLimits) ||

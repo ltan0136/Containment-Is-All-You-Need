@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { admission, exposureOf, jobLimits, limits } from '../src/admission.ts';
 import { capabilities } from '../src/cluster.ts';
@@ -13,7 +13,9 @@ import {
   scopes,
   states,
 } from '../src/contracts.ts';
-import { intent, source } from '../src/delivery-proof.ts';
+import { audienceHash, intent, source } from '../src/delivery-proof.ts';
+import { authenticReceipt, confirmation, dispatchId, observation } from '../src/delivery-receipt.ts';
+import { deliveryCounts, resultOf } from '../src/delivery-status.ts';
 import { reservationCap } from '../src/reservation-proof.ts';
 import { reservationReader } from '../src/reservations.ts';
 import { freezeCommand, returnCommand, safetyReader } from '../src/safety.ts';
@@ -86,7 +88,42 @@ function takeovers({ gateway }: Stores) {
   }
 }
 
-function usage(stores: Stores) {
+function checkReceipts(stores: Stores, witnessKey: string) {
+  const lookup = stores.ledger.prepare(
+    'SELECT document FROM delivery_observations WHERE dispatchId=? AND step=?',
+  );
+  const rows = stores.gateway.prepare(
+    'SELECT d.intent,s.* FROM deliveries d LEFT JOIN delivery_status s USING(seq)',
+  );
+  for (const row of rows.iterate()) {
+    requireState(dispatchId.safeParse(row.dispatchId).success, 'delivery_status');
+    if (row.status === 'awaiting' || row.proof === null) {
+      requireState(row.status === 'awaiting' && row.proof === null, 'delivery_proof');
+      continue;
+    }
+    const signed = confirmation.parse(JSON.parse(String(row.proof)));
+    const r = signed.summary;
+    const terms = intent.parse(JSON.parse(String(row.intent)));
+    const saved = lookup.get(row.dispatchId, r.step);
+    requireState(
+      saved &&
+        r.dispatchId === row.dispatchId &&
+        authenticReceipt({ witnessKey }, signed) &&
+        row.status === resultOf(terms, r),
+      'delivery_proof',
+    );
+    const { recipients, ...fields } = observation.parse(JSON.parse(String(saved.document)));
+    requireState(
+      JSON.stringify({ ...fields, observed: recipients.length, audience: audienceHash(recipients) }) ===
+        JSON.stringify(r),
+      'delivery_observation',
+    );
+  }
+}
+function usage(stores: Stores, witnessKey: string) {
+  checkReceipts(stores, witnessKey);
+  const distribution = deliveryCounts(stores.gateway);
+  const enrolled = stores.gateway.prepare('SELECT 1 FROM delivery_scopes WHERE scope=?');
   takeovers(stores);
   const { gateway } = stores;
   const budget = admission(gateway);
@@ -166,6 +203,7 @@ function usage(stores: Stores) {
       manual,
       generation,
       reserved,
+      ...(enrolled.get(name) ? { delivery: distribution(name) } : {}),
       activeHolds: active.get(name)?.n,
       jobs: usage.jobs,
       volume: usage.volume,
@@ -210,7 +248,7 @@ export function inspectState(dir: string) {
     schemas,
     journal: journal(stores),
     transitions: holds(stores),
-    scopes: usage(stores),
+    scopes: usage(stores, JSON.parse(readFileSync(join(dir, 'enrollment.json'), 'utf8')).witnessKey),
     receipts: stores.ledger.prepare('SELECT count(*) AS n FROM statements').get()?.n,
   }));
 }

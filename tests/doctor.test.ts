@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { client } from '../tools/client.ts';
 import { doctor, inspectState } from '../tools/doctor.ts';
-import { inspectCopy } from '../tools/stopped-state.ts';
+import { inspectCopy, schemas } from '../tools/stopped-state.ts';
 import { fixture } from './stack.ts';
 
 function snapshot(dir: string) {
@@ -89,6 +89,8 @@ test('inspect stopped WAL state without side effects and catch drift across inde
   );
   assert.equal((await doctor(c.dir)).error, 'schema/ledger');
   change('ledger', 'PRAGMA user_version=3');
+  assert.equal((await doctor(c.dir)).error, 'schema/ledger');
+  change('ledger', `PRAGMA user_version=${schemas.ledger}`);
   assert.ok((await doctor(c.dir)).ok);
   writeFileSync(join(c.dir, 'review-owner.pem'), c.reviewKeys.owner);
   assert.equal((await doctor(c.dir)).error, 'credentials');

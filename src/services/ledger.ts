@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { auditAccess, auditUpgrade } from '../audit.ts';
 import { adjustment, type Config, key, receipt, scope, ticket } from '../contracts.ts';
 import { database, transaction } from '../db.ts';
+import { observations, observationUpgrade } from '../delivery-ledger.ts';
 import { intent } from '../delivery-proof.ts';
 import { authorize, Problem, server } from '../http.ts';
 
@@ -26,12 +27,14 @@ export function ledger(c: Config) {
     CREATE TRIGGER no_adjustment_update BEFORE UPDATE ON adjustments BEGIN SELECT RAISE(ABORT,'immutable'); END;
   `,
       auditUpgrade,
+      observationUpgrade,
     ],
   );
   const app = server(c.network ? 'ledger' : undefined);
   auditAccess(app, db);
   app.addHook('onClose', async () => db.close());
   const attest = witness(c, db);
+  observations(app, db, c);
   app.post('/v1/delivery-attestations', async (req) => {
     authorize(req, c.tokens, 'receipt_reader');
     const facts = intent.parse(req.body);

@@ -19,6 +19,7 @@ import {
   sourceMs,
   sourceUpdate,
 } from './delivery-proof.ts';
+import { settle } from './delivery-status.ts';
 import { authorize, Problem } from './http.ts';
 import { fingerprint, type identities } from './identity.ts';
 import { authorizations } from './reservation-proof.ts';
@@ -54,6 +55,7 @@ export function deliveries(
   client: ReturnType<typeof identities>,
   apply: Apply,
 ) {
+  const evidence = settle(app, db, c);
   const enroll = db.prepare(
     'INSERT INTO delivery_scopes VALUES(?,(SELECT coalesce(max(seq),0) FROM operations)) ON CONFLICT DO NOTHING',
   );
@@ -134,6 +136,7 @@ export function deliveries(
     const restrictions = holds.get(name);
     if (restrictions?.active !== 0) throw new Problem(423, 'scoped_hold');
     if (sent.get(name, ref)) throw new Problem(409, 'already_distributed');
+    evidence.ready(name);
     if (db.prepare('SELECT 1 FROM operations WHERE scope=? AND requestId=?').get(name, requestId))
       throw new Problem(409, 'request_id_reused');
     const record = current.get(name, ref);
@@ -198,7 +201,7 @@ export function deliveries(
       const prior = existing.get(scope, requestId);
       if (prior) {
         if (prior.proofHash !== proofHash) throw new Problem(409, 'request_id_reused');
-        return { seq: prior.seq, replayed: true };
+        return { seq: prior.seq, replayed: true, ...evidence.read(Number(prior.seq)) };
       }
       const now = Date.now();
       check(data, now);
@@ -216,8 +219,8 @@ export function deliveries(
         proofHash,
         JSON.stringify(r),
       );
-      return result;
+      return { ...result, ...evidence.read(result.seq) };
     });
   });
-  return protectedScope;
+  return { protectedScope, counts: evidence.counts };
 }

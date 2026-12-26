@@ -1,6 +1,6 @@
 # Containment Is All You Need
 
-**v1.2.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
+**v1.3.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
 
 **A bank desk can keep issuing statements while disputed external deliveries stay on hold. A store can keep taking payments while bulk exports stop.** What happens if the controller goes offline before the incident is resolved?
 
@@ -10,7 +10,7 @@
 
 The gateway checks every new effect against local limits, identity and active restrictions. An optional model can request a temporary reduction in capacity. Recovery requires independent records, two signatures, a rollback-only trial and readback. These are synthetic businesses with real HTTP requests, process failures and SQLite transactions. Keep customer data and production systems outside the lab.
 
-[Verified distribution](docs/delivery.md) adds opt-in recipient and version checks to bank and social scopes. Test an equal-size audience swap, a revised report and consent withdrawn from several queued campaigns while core work continues.
+[Verified distribution](docs/delivery.md) adds opt-in recipient and version checks to bank and social scopes. Run `npm run delivery-drill` to replay a revised report, a recipient swap, a withdrawal and a changed post. Both arms committed 20 of 20 core requests. Verified scopes blocked all four disputed jobs. Of eight valid requests, four had matching final receipts, two committed with conflicting receipts and two later jobs stayed blocked. A commit alone does not prove receipt.
 
 ### Explore without running services
 

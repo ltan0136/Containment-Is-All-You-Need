@@ -17,6 +17,7 @@ import {
 } from '../contracts.ts';
 import { database, transaction } from '../db.ts';
 import { deliveries, deliveryUpgrade } from '../deliveries.ts';
+import { settlementUpgrade } from '../delivery-status.ts';
 import { authorize, Problem, server } from '../http.ts';
 import { identities, identityUpgrade } from '../identity.ts';
 
@@ -54,6 +55,7 @@ export function gateway(c: Config) {
     safetyUpgrade,
     reservationUpgrade,
     deliveryUpgrade,
+    settlementUpgrade,
   ]);
   const budget = admission(db);
   const sample = observations(db);
@@ -180,8 +182,12 @@ export function gateway(c: Config) {
     return { seq, replayed: false };
   }
 
-  const protectedScope = deliveries(app, db, c, authorizeClient, (job, actor, size) =>
-    commit(job, undefined, actor, size),
+  const { protectedScope, counts: deliveryCounts } = deliveries(
+    app,
+    db,
+    c,
+    authorizeClient,
+    (job, actor, size) => commit(job, undefined, actor, size),
   );
 
   // Exercise the real insert in a savepoint. A second normal attempt must still be denied.
@@ -273,6 +279,7 @@ export function gateway(c: Config) {
       ...budget.read(name, now),
       reserved: booked.usage(name, now),
       deliveryRequired: protectedScope(name),
+      delivery: protectedScope(name) ? deliveryCounts(name) : undefined,
       temporary: temporary.active(name, now),
       safety: safetyMode.state(name),
       activeHolds: active.get(name, scopes[name].risk)?.n,

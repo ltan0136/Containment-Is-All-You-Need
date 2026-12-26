@@ -23,12 +23,16 @@ function message(facts: Facts, at: number) {
   return Buffer.from(JSON.stringify(['containment/ledger/v1', at, review.parse(facts)]));
 }
 
-// The ledger issues a receipt match for this exact review, without asserting that the
-// incident is safe to release or that the controller's counts are correct.
-export function witness(c: Config, db: DatabaseSync) {
+export function witnessKey(c: Config) {
   const key = readFileSync(c.network ? '/run/guard/witness.pem' : join(c.dir, 'witness.pem'));
   if (createPublicKey(key).export({ type: 'spki', format: 'pem' }).toString() !== c.witnessKey)
     throw Error('Witness key does not match enrollment');
+  return key;
+}
+// The ledger issues a receipt match for this exact review, without asserting that the
+// incident is safe to release or that the controller's counts are correct.
+export function witness(c: Config, db: DatabaseSync) {
+  const key = witnessKey(c);
   const record = db.prepare('SELECT * FROM statements WHERE scope=? AND ref=?');
   const ticket = db.prepare('SELECT * FROM adjustments WHERE ticket=?');
   return (facts: Facts) => {

@@ -10,6 +10,7 @@ import { client } from '../tools/client.ts';
 import { inspectState } from '../tools/doctor.ts';
 import { channel } from '../tools/lab-authority.ts';
 import { distribution, handles } from '../tools/lab-delivery.ts';
+import { feedback } from '../tools/lab-receipt.ts';
 import { bookingFor, namedClient } from '../tools/lab-reserve.ts';
 import { fixture } from './stack.ts';
 
@@ -269,8 +270,13 @@ test('delivery still spends the gateway window and never re-opens a reference se
     }
     const packet = await s.approve(req);
     const response = await s.send(packet);
-    if (n < 2) assert.equal(response.status, 200);
-    else assert.deepEqual(response.data, { error: 'window_limit' });
+    if (n < 2) {
+      assert.equal(response.status, 200);
+      assert.equal(
+        await feedback(c, response.data, packet.intent).report(group.recipients),
+        'confirmed',
+      );
+    } else assert.deepEqual(response.data, { error: 'window_limit' });
   }
   assert.equal((await budget(c, bank)).usage.volume, 10);
   assert.equal((await client(c, bank, 'in-service', 1).core()).status, 200);

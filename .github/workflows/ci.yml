@@ -54,6 +54,9 @@ jobs:
       - name: Compare verified capacity, unused claims and restricted scopes
         shell: bash
         run: npm run --silent reserve:compare | tee "$RUNNER_TEMP/claims.json"
+      - name: Reconcile report deliveries and social campaigns through service loss
+        shell: bash
+        run: npm run --silent delivery-drill | tee "$RUNNER_TEMP/delivery.json"
       - name: Confirm the illustrated guide agrees with live exercises
         run: |
           node tools/tour-results.ts check "$RUNNER_TEMP/resilience.json" "$RUNNER_TEMP/claims.json" "$RUNNER_TEMP/restore.json"

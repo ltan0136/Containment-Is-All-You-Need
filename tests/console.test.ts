@@ -43,6 +43,8 @@ test('an inventory projection requires consistent usage, scope and deployment li
     { temporary: { ...sample.temporary, jobs: 90 } },
     { temporary: { ...sample.temporary, expires: 20000 } },
     { safety: null },
+    { deliveryRequired: true },
+    { deliveryRequired: true, delivery: { awaiting: 1, partial: 0, conflict: 0, confirmed: 0 } },
     { activeHolds: 1.5 },
   ])
     assert.equal(budgetSnapshot('store-A17', { ...sample, ...patch }), null);

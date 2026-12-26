@@ -118,6 +118,13 @@ function assetRow(entry) {
   const { usage: u, temporary: t } = b;
   const jobs = t?.jobs ?? o.maxRollingJobs;
   const volume = t?.volume ?? o.maxRollingUnits;
+  if (b.delivery) {
+    const { awaiting, partial, confirmed, conflict } = b.delivery;
+    status.append(el('span', `外发核验 · 已确认 ${confirmed} 笔`, 'pill review'));
+    if (awaiting) status.append(el('span', `等待回执 × ${awaiting}`, 'pill'));
+    if (partial) status.append(el('span', `部分签收 × ${partial}`, 'pill'));
+    if (conflict) status.append(el('span', `签收不符 × ${conflict}`, 'pill conflict'));
+  }
   if (b.reserved?.jobs)
     status.append(
       el('span', `预留 ${b.reserved.jobs} 笔 · ${b.reserved.volume} ${units[o.unit]}`, 'pill review'),
@@ -153,18 +160,28 @@ async function inventory(force = false) {
     const readable = entries.filter((x) => x.gatewayReadable && x.budget);
     $('assets').replaceChildren(...entries.map(assetRow));
     const stats = [`网关可读 ${readable.length}/${entries.length}`];
+    const awaiting = readable.filter(
+      ({ budget: b }) => b.delivery?.awaiting || b.delivery?.partial,
+    ).length;
+    const conflicts = readable.filter(({ budget: b }) => b.delivery?.conflict).length;
     if (restrictions && readable.length === entries.length) {
       stats.push(`事件限制 ${restrictions.held}`, `人工接管 ${restrictions.manual}`);
       if (restrictions.temporary) stats.push(`临时限流 ${restrictions.temporary}`);
+      if (awaiting) stats.push(`回执未齐 ${awaiting}`);
+      if (conflicts) stats.push(`签收不符 ${conflicts}`);
     } else stats.push('限制与接管总数未知');
     stats.push(witnessLive ? '账本在线' : '账本未响应');
     $('scope-stats').textContent = stats.join('　·　');
     $('scope-stats').classList.toggle(
       'warning',
-      !!restrictions?.manual || !restrictions || !witnessLive || readable.length !== entries.length,
+      conflicts > 0 ||
+        !!restrictions?.manual ||
+        !restrictions ||
+        !witnessLive ||
+        readable.length !== entries.length,
     );
     $('sample').textContent =
-      `${clock(observedAt)} 采样　·　统计按业务范围计数。账本在线仅表示进程可访问。`;
+      `${clock(observedAt)} 采样　·　统计按业务范围计数。账本在线仅表示进程可访问。${awaiting || conflicts ? '回执未齐或签收不符的范围暂停新外发。' : ''}`;
   } catch {
     if (epoch === session) unknownInventory();
   } finally {

@@ -1,0 +1,12 @@
+node_modules/
+.guard/
+*.sqlite*
+.env*
+*.log
+*.pem
+*.key
+.DS_Store
+coverage/
+reports/
+.vscode/
+.idea/

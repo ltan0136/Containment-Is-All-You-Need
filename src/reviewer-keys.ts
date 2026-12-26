@@ -3,6 +3,11 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Review, type Reviewer, reviewers, statement } from './review.ts';
 
+import { type Freeze, freezeStatement } from './safety.ts';
+
+export function signFreeze(dir: string, order: Freeze) {
+  return sign(null, freezeStatement(order), readFileSync(path(dir, 'security'))).toString('base64url');
+}
 function path(dir: string, role: Reviewer) {
   return join(dir, `review-${role}.pem`);
 }

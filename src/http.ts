@@ -62,10 +62,16 @@ export function server(service?: Peer | 'shop') {
   app.get('/healthz', async () => ({ ok: true }));
   return app;
 }
-export function origin(config: Config, peer: Peer) {
+export function origin(config: Pick<Config, 'network' | 'ports'>, peer: Peer) {
   return `http://${config.network === 'compose' ? peer : '127.0.0.1'}:${config.ports[peer]}`;
 }
-export async function call(config: Config, peer: Peer, role: Role, path: string, body?: unknown) {
+export async function call(
+  config: Pick<Config, 'network' | 'ports' | 'tokens' | 'timeout'>,
+  peer: Peer,
+  role: Role,
+  path: string,
+  body?: unknown,
+) {
   const token = config.tokens[role];
   if (!token) throw Error('Missing capability');
   const r = await fetch(origin(config, peer) + path, {

@@ -166,6 +166,8 @@ async function fanIn() {
     await t.find((i) => i.state === 'review');
     const cases = Number(inspect(c, 'control', 'SELECT count(*) AS n FROM incidents')[0].n);
     assert.equal(cases, ids.size);
+    assert.equal(cases, 1);
+    assert.equal(inspect(c, 'control', 'SELECT count(*) AS n FROM signals')[0].n, signals);
     assert.equal((await t.sensitive()).status, 423);
     return { signals, cases, minimumVotes: cases * 2 };
   } finally {

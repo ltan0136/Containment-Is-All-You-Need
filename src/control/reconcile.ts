@@ -1,11 +1,13 @@
 import { z } from 'zod';
-import { type Alert, type Config, type Incident, readback, receipt } from '../contracts.ts';
+import { limits } from '../admission.ts';
+import { type Alert, type Config, type Incident, readback, receipt, scopes } from '../contracts.ts';
 import { call, Problem } from '../http.ts';
+import { review } from '../review.ts';
 import { bound, readAdjustment } from './evidence.ts';
 import { allowed } from './policy.ts';
 import type { Repository } from './store.ts';
 
-const reset = { approvals: [], deadline: null };
+const reset = { approvals: [], deadline: null, review: undefined, signatures: undefined };
 const trial = z.strictObject({
   id: z.uuid(),
   ref: z.string(),
@@ -40,6 +42,7 @@ export function reconciler(c: Config, store: Repository) {
     return result.units;
   }
   async function advance(x: Incident, signal: Alert) {
+    const approval = { review: x.review, signatures: x.signatures };
     const target = { id: x.id, scope: x.scope, action: x.action };
     if (x.state === 'queued') {
       if (!allowed('contain', 'detector', signal))
@@ -55,19 +58,14 @@ export function reconciler(c: Config, store: Repository) {
     if (x.state === 'releasing') {
       const prior = await observe(x);
       if (!prior.released) {
-        const body = { target, ref: x.ref };
-        let ack = await call(c, 'gateway', 'release', '/v1/releases', body);
-        // Decisions committed before gateway schema v2 have no local trial receipt.
-        if (
-          ack.status === 409 &&
-          z.object({ error: z.literal('trial_required') }).safeParse(ack.data).success
-        ) {
-          const retry = await call(c, 'gateway', 'executor', '/v1/trials', body);
-          const proof = trial.parse(retry.data);
-          if (retry.status !== 200 || proof.id !== x.id || proof.ref !== x.ref)
-            throw Error('Unverified trial');
-          ack = await call(c, 'gateway', 'release', '/v1/releases', body);
-        }
+        // Legacy votes cannot substitute for two signed findings.
+        if (!x.review) return store.change(x, { ...reset, state: 'checking' }, 'review_upgrade');
+        const ack = await call(c, 'gateway', 'release', '/v1/releases', {
+          target,
+          ref: x.ref,
+          approval,
+        });
+        if (ack.status === 409) return store.change(x, { ...reset, state: 'conflict' }, 'trial_failed');
         if (ack.status !== 200) throw Error('Release unavailable');
       }
       const result = await observe(x);
@@ -78,7 +76,10 @@ export function reconciler(c: Config, store: Repository) {
         result.remaining ? 'closed_other_holds_remain' : 'release_confirmed',
       );
     }
-    if (x.state === 'review' || (x.state === 'approved' && Date.now() >= (x.deadline ?? 0))) {
+    if (
+      x.state === 'review' ||
+      (x.state === 'approved' && (!x.review || Date.now() >= (x.deadline ?? 0)))
+    ) {
       return store.change(x, { ...reset, state: 'checking' }, 'review_expired');
     }
     const current = await observe(x);
@@ -123,14 +124,44 @@ export function reconciler(c: Config, store: Repository) {
       return store.change(x, { ...reset, state: 'conflict', expected, actual }, 'evidence_mismatch');
     }
     if (x.state !== 'approved') {
+      const result = await call(c, 'gateway', 'executor', `/v1/budgets/${x.scope}`);
+      if (result.status !== 200) throw Error('Missing impact evidence');
+      const usage = z
+        .object({
+          scope: z.literal(x.scope),
+          action: z.literal(x.action),
+          usage: z.object({ jobs: z.number(), volume: z.number() }),
+        })
+        .parse(result.data).usage;
       const deadline = Date.now() + c.approvalMs;
+      const facts = review.parse({
+        ...target,
+        ref: x.ref,
+        deadline,
+        revision: x.version + 1,
+        units: expected,
+        ticket: x.adjustment?.ticket ?? null,
+        signals: x.signalCount ?? 1,
+        jobs: usage.jobs,
+        exposure: usage.volume,
+        unit: limits[scopes[x.scope].risk].unit,
+      });
       return store.change(
         x,
-        { state: 'review', expected, actual, deadline, approvals: [], due: deadline },
+        {
+          state: 'review',
+          expected,
+          actual,
+          deadline,
+          approvals: [],
+          due: deadline,
+          review: facts,
+          signatures: {},
+        },
         'evidence_matched',
       );
     }
-    const r = await call(c, 'gateway', 'executor', '/v1/trials', { target, ref: x.ref });
+    const r = await call(c, 'gateway', 'executor', '/v1/trials', { target, ref: x.ref, approval });
     const probe = trial.safeParse(r.data);
     if (r.status !== 200 || !probe.success || probe.data.id !== x.id || probe.data.ref !== x.ref) {
       return store.change(x, { ...reset, state: 'conflict' }, 'trial_failed');

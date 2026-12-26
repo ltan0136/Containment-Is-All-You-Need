@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Review, Reviewer } from './review.ts';
 
 // The registry is deployment configuration. A signal cannot supply a new enforcement target.
 export const profiles = {
@@ -125,6 +126,9 @@ export interface Incident extends Hold {
   state: State;
   version: number;
   approvals: ('security' | 'owner')[];
+  review?: Review;
+  signatures?: Partial<Record<Reviewer, string>>;
+  signalCount?: number;
   expected: number | null;
   actual: number | null;
   adjustment?: Adjustment;
@@ -140,6 +144,7 @@ export interface Config {
   dir: string;
   ports: Record<Exclude<Service, 'detector'>, number>;
   tokens: Tokens;
+  reviewKeys: Record<Reviewer, string>;
   interval: number;
   timeout: number;
   approvalMs: number;

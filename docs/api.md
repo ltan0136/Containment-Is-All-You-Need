@@ -61,7 +61,7 @@ The journal detector sends the following normalized envelope to `/v1/alerts`. ID
 
 The allowed rule depends on the registered scope. Accepted levels are 12–16. A scope cannot be a wildcard. A matching event ID can be replayed safely. The detector is a trusted input source and must ensure references are meaningful.
 
-The review body contains only the version displayed by the controller, for example `{"version":3}`. The role is derived from the token. A hold takes `{id,scope,action}`. A trial and release both take `{target,ref}` with that hold as target. The release credential is separate. See [local limits](local-limits.md) for the optional job quantity, trial receipts and migration.
+An approval takes `{version,proof}`. The role comes from the token. The proof signs the current review as that role. A hold takes `{id,scope,action}`. Trial and release take `{target,ref,approval}` where approval contains the same review and both signatures. The release credential is separate. See [review semantics](reviews.md) and [local limits](local-limits.md).
 
 ## Interpreting failure
 

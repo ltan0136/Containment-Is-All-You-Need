@@ -6,6 +6,7 @@ import { reconciler } from '../control/reconcile.ts';
 import { repository } from '../control/store.ts';
 import { authorize, call, Problem, schedule, server } from '../http.ts';
 import { incoming } from '../integrations/wazuh.ts';
+import { signature } from '../review.ts';
 
 export function control(c: Config) {
   const store = repository(c);
@@ -43,9 +44,11 @@ export function control(c: Config) {
   });
   app.post('/v1/incidents/:id/approvals', async (req) => {
     const role = authorize(req, c.tokens, 'security', 'owner');
-    const { version } = z.strictObject({ version: z.number().int().positive() }).parse(req.body);
+    const { version, proof } = z
+      .strictObject({ version: z.number().int().positive(), proof: signature.optional() })
+      .parse(req.body);
     const incident = z.object({ id }).parse(req.params);
-    return store.approve(incident.id, role, version);
+    return store.approve(incident.id, role, version, proof);
   });
   app.post('/v1/integrations/wazuh', async (req, res) => {
     authorize(req, c.tokens, 'wazuh');

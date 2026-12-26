@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { type Config, type Role, roles, type Service, type Tokens } from './contracts.ts';
+import { enroll } from './reviewer-keys.ts';
 
 const capabilities: Record<Service, Role[]> = {
   control: [
@@ -47,6 +48,7 @@ export function localConfig(dir = resolve('.guard'), ephemeral = false): Config 
     throw Error('Invalid or reused role token');
   return {
     dir,
+    reviewKeys: enroll(dir),
     ports: ephemeral
       ? { gateway: 0, ledger: 0, control: 0 }
       : { gateway: 8411, ledger: 8412, control: 8410 },

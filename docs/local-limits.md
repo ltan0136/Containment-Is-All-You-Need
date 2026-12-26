@@ -19,7 +19,7 @@ Rolling limits expire with time. Cumulative use survives restarts, new reference
 
 Stop the stack and back up the entire directory before migrating. Gateway schema v2 adds quantity, gross exposure, a usage index and successful trial receipts in one transaction. Old retail and bank jobs count as one each. Other jobs use their original anchor. Prior usage can exhaust a limit immediately. Roll back with the backed-up copy and matching binaries only.
 
-The launcher provisions a separate private release credential. The executor can apply, inspect and test holds but cannot retire them. The release credential cannot create or trial a hold. A release requires a matching gateway trial receipt. An older committed decision without a receipt repeats the rollback-only trial before delivery. A lost response is reconciled by readback. A retired ID cannot be reactivated. The same controller still holds both capabilities, so a compromised controller or local account exceeds the protection from splitting tokens.
+The launcher provisions a separate private release credential. The executor can apply, inspect and test holds but cannot retire them. The release credential cannot create or trial a hold. A release requires a matching gateway trial receipt. [Signed reviews](reviews.md) supersede unsigned legacy trials. A lost response is reconciled by readback. A retired ID cannot be reactivated. The same controller still holds both service capabilities.
 
 ## Matched reference results
 

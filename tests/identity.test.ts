@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { call } from '../src/http.ts';
 import { fingerprint } from '../src/identity.ts';
+import { objective } from '../src/objectives.ts';
 import { accessReport } from '../tools/audit.ts';
 import { client } from '../tools/client.ts';
 import { fixture } from './stack.ts';
@@ -62,7 +63,7 @@ test('dependency inventory distinguishes a stopped witness from a gateway outage
   assert.equal((await call(c, 'control', 'client', '/v1/assets')).status, 403);
   const assets = async () =>
     (await call(c, 'control', 'observer', '/v1/assets')).data as {
-      entries: { gatewayReadable: boolean }[];
+      entries: { gatewayReadable: boolean; objective: unknown }[];
       witnessLive: boolean;
     };
   assert.equal((await assets()).witnessLive, true);
@@ -73,5 +74,7 @@ test('dependency inventory distinguishes a stopped witness from a gateway outage
   assert.ok(state.entries.every((row) => row.gatewayReadable));
   assert.equal((await client(c, 'store-A17', 'alive', 1).core()).status, 200);
   await lab.stop('gateway');
-  assert.ok((await assets()).entries.every((row) => !row.gatewayReadable));
+  const offline = await assets();
+  assert.ok(offline.entries.every((row) => !row.gatewayReadable));
+  assert.deepEqual(offline.entries[0].objective, objective('store-A17'));
 });

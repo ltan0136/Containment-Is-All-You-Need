@@ -2,6 +2,7 @@ import { limits } from './admission.ts';
 import type { Config } from './contracts.ts';
 import { scope, scopes } from './contracts.ts';
 import { call, origin } from './http.ts';
+import { objective } from './objectives.ts';
 
 // Dependency health is observational. A green light never grants authorization.
 export async function assets(c: Config) {
@@ -20,6 +21,7 @@ export async function assets(c: Config) {
         core,
         risk,
         unit: limits[risk].unit,
+        objective: objective(name),
         gatewayReadable: report?.status === 200,
         budget: report?.status === 200 ? report.data : null,
       };

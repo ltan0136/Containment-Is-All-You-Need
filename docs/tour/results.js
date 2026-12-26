@@ -148,5 +148,48 @@ globalThis.labResults = {
         }
       }
     ]
+  },
+  "offline": {
+    "waiting": 6,
+    "disputed": 8,
+    "windowSeconds": 15,
+    "scenarios": [
+      {
+        "action": "batch_refund",
+        "risk": [
+          175000,
+          12500
+        ],
+        "lost": [
+          25000,
+          0
+        ],
+        "delayed": 12500
+      },
+      {
+        "action": "broadcast",
+        "risk": [
+          950,
+          50
+        ],
+        "lost": [
+          100,
+          0
+        ],
+        "delayed": 50
+      },
+      {
+        "action": "export_report",
+        "risk": [
+          18,
+          2
+        ],
+        "lost": [
+          4,
+          0
+        ],
+        "delayed": 2
+      }
+    ]
   }
 };

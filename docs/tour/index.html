@@ -9,6 +9,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="tour.css">
 <script src="results.js" defer></script>
+<script src="view.js" defer></script>
 <script src="tour.js" defer></script>
 </head>
 <body>
@@ -19,10 +20,13 @@
       <svg width="31" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h7c6 0 6-10 12-10h7M10 16c6 0 6 10 12 10h3" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M26 20v11" stroke="#e38c31" stroke-width="4"/></svg>
       Containment Is All You Need
     </a>
-    <nav aria-label="Sections">
-      <a href="#scenario" data-i="scenes">业务场景</a><a href="#design" data-i="design">系统结构</a><a href="#run" data-i="run">复现实验</a>
+    <nav aria-label="目录">
+      <a href="#scenario" data-i="scenes">业务场景</a><a href="#design" data-i="design">系统结构</a><a href="#offline" data-i="offline">离线分析</a><a href="#run" data-i="run">复现实验</a>
     </nav>
-    <button id="language" type="button" lang="en">English</button>
+    <div id="language" role="group" aria-label="界面语言">
+      <button type="button" class="languageChoice" data-lang="zh" lang="zh-CN" aria-pressed="true">简体中文</button>
+      <button type="button" class="languageChoice" data-lang="en" lang="en" aria-pressed="false">English</button>
+    </div>
   </div>
 </header>
 <main class="frame" id="main">
@@ -39,7 +43,7 @@
     <div class="kicker">01 <em>/</em> <span data-i="scenes">业务场景</span></div>
     <h2 data-i="sceneHead">只暂停受影响的动作</h2>
     <div class="sceneLinks">
-      <div id="domains" class="groups" role="group" aria-label="Business scenario"></div>
+      <div id="domains" class="groups" role="group" aria-label="切换业务场景"></div>
       <a href="#warehouse" data-i="warehouseLink">仓储快递 ↓</a>
     </div>
     <div class="comparison" aria-live="polite" aria-atomic="true">
@@ -77,7 +81,7 @@
     <h2 data-i="parcelHead">断线后，包裹去了哪里？</h2>
     <p class="lead" data-i="parcelDetail"></p>
     <img class="art" src="warehouse.jpg" alt="仓库收货，出库暂停，另一条线路签收快递。" data-alt="depotArt" width="2172" height="724">
-    <div class="groups" id="steps" role="group" aria-label="Custody timeline">
+    <div class="groups" id="steps" role="group" aria-label="切换仓库对账时点">
       <button type="button" data-step="start" data-i="stepStart" aria-pressed="true">1 · 网关重启</button>
       <button type="button" data-step="scans" data-i="stepScans" aria-pressed="false">2 · 核对回执</button>
       <button type="button" data-step="final" data-i="stepFinal" aria-pressed="false">3 · 分仓恢复</button>
@@ -105,7 +109,7 @@
     <div class="kicker">05 <em>/</em> <span data-i="trade">预留的代价</span></div>
     <h2 data-i="costHead">一份额度，两种结果</h2>
     <p class="lead" data-i="reserve"></p>
-    <div class="groups" id="modes" role="group" aria-label="Scheduled job arrival">
+    <div class="groups" id="modes" role="group" aria-label="切换预留任务的到达情况">
       <button type="button" data-mode="pressure" data-i="arrived" aria-pressed="true">如期到达</button>
       <button type="button" data-mode="idle" data-i="absent" aria-pressed="false">未到达</button>
     </div>
@@ -115,8 +119,16 @@
     </div>
     <p class="note" id="conditions"></p>
   </section>
+  <section class="panel" id="offline">
+    <div class="kicker">06 <em>/</em> <span data-i="offline">离线分析</span></div>
+    <h2 data-i="studyHead">额度足够，业务条件也满足吗？</h2>
+    <p class="lead" data-i="studyText"></p>
+    <div id="studyGrid"></div>
+    <p class="note" data-i="studyRisk"></p>
+    <p class="studyCost" id="studyCost"></p>
+  </section>
   <section class="panel" id="run">
-    <div class="kicker">06 <em>/</em> <span data-i="run">复现实验</span></div>
+    <div class="kicker">07 <em>/</em> <span data-i="run">复现实验</span></div>
     <h2 data-i="inspect">从一次本地实验开始</h2>
     <p class="lead" data-i="setup"></p>
     <div class="commands" id="commands"></div>

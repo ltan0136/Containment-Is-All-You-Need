@@ -6,6 +6,8 @@ import { limits } from '../src/admission.ts';
 import { comparisonScopes, depot, depots, scope, scopes } from '../src/contracts.ts';
 import { deliveryScope } from '../src/delivery-proof.ts';
 import { inventory } from '../src/logistics/proof.ts';
+import { compareBusiness } from './business-compare.ts';
+import { reconcile } from './outcomes.ts';
 
 const n = z.number().int().nonnegative();
 const counts = z.object({ requested: n, completed: n });
@@ -172,6 +174,43 @@ export function custodySummary(input: unknown) {
   return { staged, online, queued, duplicateDebits: d.duplicateDebits, sites };
 }
 
+// Recompute the offline example and the labeled comparison independently
+// from the live exercises. Only display facts enter the portable document.
+export function offlineSummary() {
+  const report = reconcile(
+    JSON.parse(readFileSync(new URL('../examples/outcomes.json', import.meta.url), 'utf8')),
+  );
+  const [west, east] = depots.map((name) => report.scopes.find((x) => x.scope === name));
+  assert.ok(west && east);
+  assert.equal(east.awaitingImport, 1);
+  assert.equal(east.outcomes.pending.jobs, 1);
+  const comparison = compareBusiness();
+  const scenarios = comparison.cases
+    .filter((x) => x.pattern === 'skewed')
+    .map((c) => {
+      const original = c.results.find((r) => r.arm === 'limits');
+      const checked = c.results.find((r) => r.arm === 'business');
+      assert.ok(original && checked);
+      const absent = comparison.cases.find((x) => x.scope === c.scope && x.pattern === 'absent');
+      const reserved = absent?.results.find((r) => r.arm === 'reserved');
+      assert.ok(reserved);
+      assert.equal(reserved.normal.recoveryMs, comparison.jobLimits.windowMs);
+      assert.equal(checked.risk.committed, 1);
+      return {
+        action: c.action,
+        risk: [original.risk.exposure, checked.risk.exposure],
+        lost: [original.normal.lost, checked.normal.lost],
+        delayed: reserved.normal.delayed,
+      };
+    });
+  return {
+    waiting: east.outcomes.pending.units,
+    disputed: west.outcomes.disputed.units,
+    windowSeconds: comparison.jobLimits.windowMs / 1000,
+    scenarios,
+  };
+}
+
 export function projection(
   raw: unknown,
   claims: unknown,
@@ -252,6 +291,7 @@ export function projection(
     profiles,
     delivery: deliverySummary(delivery),
     logistics: custodySummary(logistics),
+    offline: offlineSummary(),
   };
 }
 

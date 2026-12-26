@@ -1,6 +1,8 @@
 # Containment Is All You Need
 
-**v1.7.0 · A reproducible lab for autonomous cyber defense**　[简体中文](README.zh-CN.md) · [Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
+**English** · [简体中文](README.zh-CN.md)
+
+**v1.7.1 · A reproducible lab for autonomous cyber defense**　[Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
 
 **A bank desk can keep issuing statements while disputed external deliveries stay on hold. A store can keep taking payments while bulk exports stop.** What happens if the controller goes offline before the incident is resolved?
 
@@ -16,9 +18,13 @@ The gateway checks every new effect against local limits, identity and active re
 
 ### Explore without running services
 
-Open [the guide](docs/tour/index.html) from a local checkout. Compare banking, social, retail and payments against a fixed rule. Inspect final receipts, trace parcels through two depots and see how unused reservations affect other customers. Run `npm run tour` to build one portable file at `reports/containment-tour.html`. It needs no credentials or live services.
+Open [the guide](docs/tour/index.html) from a local checkout and choose **English** at the top, or open `docs/tour/index.html?lang=en` in your browser. Switch to **简体中文** and back without losing your scenario, depot checkpoint or reservation choice. The diagram and captions follow your language. Run `npm run tour` to build a [portable guide](docs/tour/README.md) at `reports/containment-tour.html`. It needs no credentials or live services.
+
+<a name="guide-verify"></a>
 
 ## Run the incident
+
+[简体中文 ↗](README.zh-CN.md#guide-verify)
 
 Use **Node.js 24.24.0** and npm from a clean checkout. The default experiments use temporary state and loopback ports. No model account, Docker daemon or OPA installation is required for these commands.
 
@@ -53,7 +59,11 @@ The fixed rule is calculated on identical demand. The gateway results are checke
 
 [Optional reservations](docs/reservations.md) set aside at most one quarter of the existing window for verified jobs. Both reviewers and the enrolled ledger must agree. Holds, manual control and temporary limits still apply. In a separate 16-pair comparison, both arms completed 156 core operations. The reservation protected four legitimate jobs under pressure. When all four planned jobs were absent, four other legitimate jobs lost capacity. Run `npm run reserve:compare` for the individual outcomes.
 
+<a name="guide-parcels"></a>
+
 ## Where did the parcels go?
+
+[简体中文 ↗](README.zh-CN.md#guide-parcels)
 
 ![Warehouse staff receive goods while one parcel waits behind a barrier and a courier completes a separate delivery](docs/tour/warehouse.jpg)
 
@@ -66,7 +76,11 @@ The gateway stopped with **14 parcels waiting for pickup confirmation**. Courier
 
 Each balance includes two initial lots totaling 40 parcels, four queued receipts and 36 online receipts of one parcel each. Run `npm run logistics-drill` to [reproduce the two balances](docs/logistics.md). A dispute stays charged until independent investigation. All scans are synthetic.
 
+<a name="guide-stages"></a>
+
 ## Reproduce each stage
+
+[简体中文 ↗](README.zh-CN.md#guide-stages)
 
 | Stage | Question | Run and inspect |
 | --- | --- | --- |
@@ -79,13 +93,21 @@ Each balance includes two initial lots totaling 40 parcels, four queued receipts
 - On 384 held-out synthetic episodes, the single and paired models yielded 17 and 12 eligible interventions on risky episodes respectively. Each also yielded 7 eligible interventions on legitimate demand. Automatic proposals remain **off by default**. If enabled, only one selected scope can receive a 15-second reduction at most once per minute.
 - [Maintenance and slow activity](docs/calibration.md) · `npm run calibration` replays 3,072 additional synthetic episodes. Adding those families to training reduced eligible false interventions from 92 to 0, but eligible risky interventions fell from 127 to 29. Neither candidate advances. The live planner is unchanged.
 
+<a name="guide-architecture"></a>
+
 ## Where decisions happen
+
+[简体中文 ↗](README.zh-CN.md#guide-architecture)
 
 ![A local gateway admits writes, the detector and controller process signals, and two reviewers and a separate ledger provide evidence for recovery](docs/tour/architecture.svg)
 
 The detector reads committed work. A third sensitive job can trigger containment but earlier effects remain. Without central control the gateway maintains existing limits. A separate [operator channel](docs/takeover.md) can still take over. [Follow the complete recovery sequence](docs/architecture.md#recovery).
 
+<a name="guide-console"></a>
+
 ## Follow an incident
+
+[简体中文 ↗](README.zh-CN.md#guide-console)
 
 ![Read-only console with ten scopes, two incident holds, one manual takeover, a receipt mismatch and a depot dispute](docs/tour/console.png)
 
@@ -106,7 +128,11 @@ In the [payment example](docs/console.png), the original receipt and financial a
 2. Use `npm run operator -- assets` for dependencies, `npm run operator -- budget store-A17` for direct gateway status and `npm run advise -- store-A17` for read-only model advice.
 3. Stop the stack with Ctrl+C. State and private keys persist under `.guard/`. [Back up the complete directory before upgrading](docs/ingress-and-recovery.md#upgrading-the-local-lab). Never publish it or forward service ports.
 
+<a name="guide-boundaries"></a>
+
 ## Boundaries and implementation
+
+[简体中文 ↗](README.zh-CN.md#guide-boundaries)
 
 The gateway, underlying host, clocks and key custody remain trusted. A dishonest enrolled witness, host compromise, irreversible external effects and cross-host failover require separate controls. The local launcher shares an OS account. The experiments establish behavior under the [documented assumptions](SECURITY.md).
 

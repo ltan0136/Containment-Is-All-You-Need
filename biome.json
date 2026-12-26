@@ -7,6 +7,7 @@
       "tools/**",
       "public/**",
       "docs/tour/tour.js",
+      "docs/tour/view.js",
       "docs/tour/tour.css",
       "*.json",
       "!**/package-lock.json"

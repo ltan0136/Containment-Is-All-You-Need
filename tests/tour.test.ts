@@ -6,7 +6,7 @@ import { limits } from '../src/admission.ts';
 import { comparisonScopes, depots, type Scope, scopes } from '../src/contracts.ts';
 import { deliveryScope } from '../src/delivery-proof.ts';
 import { exportTour } from '../tools/tour.ts';
-import { custodySummary, deliverySummary } from '../tools/tour-results.ts';
+import { custodySummary, deliverySummary, offlineSummary } from '../tools/tour-results.ts';
 
 const read = (file: string) => readFileSync(new URL(`../docs/tour/${file}`, import.meta.url), 'utf8');
 
@@ -26,13 +26,13 @@ test('one-file tour has accessible diagrams, no external dependencies and exact 
     assert.ok(page.includes(Buffer.from(svg).toString('base64')));
   }
   const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 2);
+  assert.equal(scripts.length, 3);
   for (const [, body] of scripts) {
     assert.ok(page.includes(`'sha256-${createHash('sha256').update(body).digest('base64')}'`));
     assert.doesNotMatch(body, /\bfetch\(|XMLHttpRequest|WebSocket|localStorage|innerHTML/);
   }
   for (const [, index] of page.matchAll(/data-(?:i|alt)="(\w+)"/g)) {
-    assert.ok(new RegExp(`\\b${index}:\\s*\\[`).test(scripts[1][1]), `Missing label ${index}`);
+    assert.ok(new RegExp(`\\b${index}:\\s*\\[`).test(scripts[2][1]), `Missing label ${index}`);
   }
 });
 
@@ -129,4 +129,88 @@ test('all three depot checkpoints balance and exclude request details', () => {
   drill.results[0].balance.onHand--;
   drill.afterScans.reverse();
   assert.throws(() => custodySummary(drill));
+});
+
+test('the guide restores only supported bilingual choices from web and local file links', async () => {
+  await import(new URL('../docs/tour/view.js', import.meta.url).href);
+  type Choices = { lang: string; scene: string; mode: string; step: string; section: string };
+  const { tourView } = globalThis as typeof globalThis & {
+    tourView: {
+      read(url: URL, actions: string[]): Choices;
+      link(protocol: string, choices: Choices): string;
+    };
+  };
+  const actions = ['export_report', 'broadcast', 'export_members', 'batch_refund'];
+  const defaults = {
+    lang: 'zh',
+    scene: 'export_report',
+    mode: 'pressure',
+    step: 'start',
+    section: 'top',
+  };
+  for (const base of ['https://example.invalid/guide.html', 'file:///tour.html']) {
+    const url = new URL(base);
+    const read = (suffix: string) => tourView.read(new URL(suffix, url), actions);
+    assert.deepEqual(read('?lang=en#design'), { ...defaults, lang: 'en', section: 'design' });
+    assert.deepEqual(
+      read('?lang=en&lang=zh&scene=constructor&step=__proto__&mode=other#unknown'),
+      defaults,
+    );
+    for (const lang of ['zh', 'en'])
+      for (const scene of actions)
+        for (const mode of ['idle', 'pressure'])
+          for (const step of ['start', 'scans', 'final']) {
+            const state = { lang, scene, step, mode, section: 'warehouse' };
+            const link = tourView.link(url.protocol, state);
+            if (url.protocol === 'file:') assert.match(link, /^#warehouse\?/);
+            assert.deepEqual(read(link), state);
+          }
+  }
+});
+
+test('the GitHub entry points and offline language selector remain paired', () => {
+  const project = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+  const { version } = JSON.parse(project('package.json'));
+  for (const base of ['', 'docs/tour/']) {
+    const en = project(`${base}README.md`);
+    const zh = project(`${base}README.zh-CN.md`);
+    assert.ok(en.includes('**English** · [简体中文](README.zh-CN.md)'));
+    assert.ok(zh.includes('[English](README.md) · **简体中文**'));
+    if (!base)
+      for (const [text, other] of [
+        [en, zh],
+        [zh, en],
+      ]) {
+        const anchors = [...text.matchAll(/\(README(?:\.zh-CN)?\.md#(guide-[a-z]+)\)/g)];
+        assert.equal(anchors.length, 6);
+        for (const [, id] of anchors) assert.ok(other.includes(`<a name="${id}"></a>`), id);
+        assert.ok(text.includes(`v${version}`));
+        for (const name of [
+          'tour',
+          'business:compare',
+          'reconcile',
+          'delivery-drill',
+          'logistics-drill',
+        ])
+          assert.ok(text.includes(`npm run ${name}`), name);
+      }
+  }
+  const html = read('index.html');
+  assert.match(html, /data-lang="zh" lang="zh-CN" aria-pressed="true">简体中文/);
+  assert.match(html, /data-lang="en" lang="en" aria-pressed="false">English/);
+  const js = read('tour.js');
+  assert.ok(js.includes('npm run reconcile') && js.includes('npm run business:compare'));
+});
+
+test('offline guide findings track the detached example and paired business replays', () => {
+  const data = JSON.parse(read('results.js').split(' = ')[1].trim().slice(0, -1));
+  const snapshot = offlineSummary();
+  assert.deepEqual(data.offline, snapshot);
+  assert.deepEqual(
+    new Set(snapshot.scenarios.map((r) => r.action)),
+    new Set(['batch_refund', 'broadcast', 'export_report']),
+  );
+  assert.equal(snapshot.waiting + snapshot.disputed, data.logistics.staged);
+  assert.equal(snapshot.waiting, data.logistics.sites[1].scans.delivered);
+  assert.equal(snapshot.disputed, data.logistics.sites[0].scans.disputed);
 });

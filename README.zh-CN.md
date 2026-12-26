@@ -1,12 +1,14 @@
 # Containment Is All You Need
 
-**v1.7.0 · 自主网络防御实验系统**　[English](README.md)　[威胁模型](docs/threat-model.md)　[验收方法](docs/verification.md)　[安全边界](SECURITY.md)
+[English](README.md) · **简体中文**
+
+**v1.7.1 · 自主网络防御实验系统**　[威胁模型](docs/threat-model.md) · [验收方法](docs/verification.md) · [安全边界](SECURITY.md)
 
 **银行暂停有争议的外发，仍能出具新报表。门店暂停会员资料导出，仍能继续收银。** 如果总部控制服务同时掉线，本地还能执行哪些决定？谁有权恢复？
 
 ![门店和银行通过业务网关处理请求。绿色通道继续营业，橙色支路暂停外发。](docs/tour/continuity.jpg)
 
-[五类场景导览](docs/tour/README.md) · [系统架构](docs/architecture.md) · [查看恢复演习](docs/restore.md)
+[五类场景导览](docs/tour/README.zh-CN.md) · [系统架构](docs/architecture.md) · [查看恢复演习](docs/restore.md)
 
 网关在业务写入前核对身份、额度和暂停状态。模型只能申请短时收紧额度，默认关闭。恢复需要网关记录、独立账本、双人签名、可回滚的试运行和状态回读。所有业务数据均为合成数据，实验使用真实的 HTTP、进程、SQLite 和容器。请勿接入生产系统或客户资料。
 
@@ -16,9 +18,13 @@
 
 ### 无需启动服务即可浏览
 
-下载项目后直接打开[交互导览](docs/tour/index.html)。在银行、社交、零售和支付场景比较固定规则推算与网关实测，核对外发回执，跟踪两个仓点的包裹去向，还能查看预留闲置的代价。运行 `npm run tour` 可生成单文件 `reports/containment-tour.html`，离线打开即可，无需令牌。
+下载项目后，用浏览器打开[交互导览](docs/tour/index.html)。页面默认中文，顶部可随时切换 **简体中文 / English**。切换时保留业务场景、仓库时点和预留选项，结构图与说明也会一起切换。运行 `npm run tour` 可在 `reports/containment-tour.html` 生成[单文件导览](docs/tour/README.zh-CN.md)，离线打开即可，无需令牌。
+
+<a name="guide-verify"></a>
 
 ## 先跑一组完整验收
+
+[English ↗](README.md#guide-verify)
 
 用 Node.js **24.24.0** 和 npm，在项目根目录运行以下命令。无需预先启动服务或配置模型账号。
 
@@ -53,7 +59,11 @@ npm run restore-drill
 
 [预留业务额度](docs/reservations.md)默认关闭。指定客户的任务经过双人签名和独立账本核验后，可从现有额度里预留最多四分之一的窗口用量。暂停、人工接管和临时限额仍然生效。`npm run reserve:compare` 单独复现 16 组配对对照。两边均完成 156 笔核心请求。额度紧张时，预留保住了 4 笔正常任务。若这 4 笔任务都没来，就会挤掉另 4 笔正常任务。
 
+<a name="guide-parcels"></a>
+
 ## 断线时，包裹去了哪里？
+
+[English ↗](README.md#guide-parcels)
 
 ![仓库继续收货，橙色闸门前的包裹暂停出库，另一条线路的快递员完成送达](docs/tour/warehouse.jpg)
 
@@ -66,7 +76,11 @@ npm run restore-drill
 
 每仓的 80 件包括两个初始批次共 40 件、断线暂存后补记的 4 件、在线收货的 36 件。争议包裹不能再次出库。运行 `npm run logistics-drill` 可[复现双仓对账](docs/logistics.md)。演习使用合成包裹和扫描记录。
 
+<a name="guide-stages"></a>
+
 ## 三个阶段如何复现
+
+[English ↗](README.md#guide-stages)
 
 | 阶段 | 验证目标 | 入口 |
 | --- | --- | --- |
@@ -79,13 +93,21 @@ npm run restore-drill
 - 384 个留出样本中，网关按当前条件筛选后，单智能体与双智能体各有 7 次正常样本符合限流条件，识别的风险样本分别为 17 和 12。没有证据支持默认启用。即使主动开启，也仅能对指定范围的敏感操作每分钟收紧一次，每次 15 秒。
 - [维护任务与低强度风险复评](docs/calibration.md)使用 3,072 个额外合成样本。扩展训练后，符合本地条件的误限流提议从 92 次降至 0 次，风险命中也从 127 次降至 29 次。两种候选方案均未通过复评，在线模型保持不变。运行 `npm run calibration` 可复现。
 
+<a name="guide-architecture"></a>
+
 ## 谁能限制，谁能恢复
+
+[English ↗](README.md#guide-architecture)
 
 ![网关核验写入，检测器与控制器处理告警。恢复需要独立账本和双人复核，人工接管使用独立通道。](docs/tour/architecture.zh-CN.svg)
 
 检测器读取已提交的业务记录，触发告警前已完成的外发无法撤回。控制器失联后，网关继续执行既有额度和暂停指令。[人工接管](docs/takeover.md)有独立通道。[恢复状态图](docs/architecture.md#recovery)列出了证据冲突、审批过期与试运行失败时的处理方式。
 
+<a name="guide-console"></a>
+
 ## 查看业务与事件
+
+[English ↗](README.md#guide-console)
 
 ![只读工作台显示十个业务范围、两处事件限制、一处人工接管，以及外发签收不符和仓储交接争议](docs/tour/console.png)
 
@@ -106,7 +128,11 @@ npm run operator -- viewer
 2. `npm run operator -- assets` 查看各范围依赖。控制服务失联时可用 `npm run operator -- budget store-A17` 直接读取网关。`npm run advise -- store-A17` 只做研判。
 3. 用 Ctrl+C 停止服务。`.guard/` 含私钥、令牌和持久状态，禁止上传。升级前[停机备份](docs/ingress-and-recovery.md#upgrading-the-local-lab)。不得通过删除数据库解除限制或转发服务端口。
 
-### 使用边界
+<a name="guide-boundaries"></a>
+
+## 使用边界
+
+[English ↗](README.md#guide-boundaries)
 
 单机演练依赖可信网关、主机、时钟、登记的账本和复核密钥。真实业务中的结算、授权、披露撤回、跨主机容灾和多人独立保管密钥仍需另行验证。[架构](docs/architecture.md) · [接口](docs/api.md) · [用量与迁移](docs/local-limits.md) · [运维](docs/operations.md) · [告警与恢复](docs/ingress-and-recovery.md)
 

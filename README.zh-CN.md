@@ -1,4 +1,9 @@
-# Containment Is All You Need
+<h1 align="center">
+  <img src="public/mark.svg" width="112" height="112" alt="穿山甲 Cora 扶着刻有字母 C 的盾牌"><br>
+  Containment Is All You Need
+</h1>
+
+<p align="center"><strong>隔离风险，守住核心业务。</strong></p>
 
 [English](README.md) · **简体中文**
 
@@ -145,5 +150,9 @@ npm run operator -- viewer
 [English ↗](README.md#guide-boundaries)
 
 单机演练依赖可信网关、主机、时钟、登记的账本和复核密钥。真实业务中的结算、授权、披露撤回、跨主机容灾和多人独立保管密钥仍需另行验证。[架构](docs/architecture.md) · [接口](docs/api.md) · [用量与迁移](docs/local-limits.md) · [运维](docs/operations.md) · [告警与恢复](docs/ingress-and-recovery.md)
+
+### 认识 Cora
+
+[穿山甲 Cora](public/mark.svg) 的名字取自 *core*（核心）的读音。它身上的鳞甲分片防护，盾牌上的 C 同时代表 **Containment（隔离）** 和 **Continuity（持续运行）**。就像门店暂停有风险的导出时，收银台仍能继续营业。
 
 项目尚未为原创代码选择开源许可证。第三方组件声明见 [NOTICE](NOTICE)。

@@ -30,7 +30,7 @@ npm run tour
 
 [外发核验](../delivery.md)按任务计数，网关提交后仍可能收到冲突回执。[仓储快递演习](../logistics.md)记录网关恢复、核对扫描记录与分仓恢复后的三次库存。每条横条按当时累计入库量绘制。[离线对账](../outcomes.md)和[业务约束对照](../business-comparison.md)可单独运行，结果不会改变网关配置。
 
-两张插图由 AI 原创生成。[中文结构图](architecture.zh-CN.svg)和[英文结构图](architecture.svg)均可编辑。[工作台截图](console.png)取自本机只读界面，使用合成数据。
+[穿山甲 Cora](../../public/mark.svg) 由 AI 生成设计稿，再用可编辑的 SVG 绘制。中英文首页、导览和控制台共用同一份图标，单文件也内嵌了页面和浏览器标签所需的图标。两张插图由 AI 原创生成。[中文结构图](architecture.zh-CN.svg)和[英文结构图](architecture.svg)均可编辑。[工作台截图](console.png)取自本机只读界面，使用合成数据。
 
 ## 更新与验证
 

@@ -28,7 +28,7 @@ The [restore drill](../restore.md) describes the incident on each primary scope.
 
 The [distribution exercise](../delivery.md) counts jobs. A commit can precede a conflicting receipt. The [logistics drill](../logistics.md) shows the stock recorded after restart, after reconciling scans and after one depot resumed dispatch. The chart rescales to the number of parcels received at each checkpoint. The four-domain comparison stays separate. [Offline outcomes](../outcomes.md) and the [business comparison](../business-comparison.md) can also be run independently without changing gateway settings.
 
-Both illustrations are original AI-generated images. The [English diagram](architecture.svg) and [Chinese diagram](architecture.zh-CN.svg) are editable SVGs. The [console screenshot](console.png) shows the local read-only UI with synthetic data.
+The [Cora icon](../../public/mark.svg) is shared with the console and both project introductions. The single-file build embeds it, including the browser tab icon. The editable vector drawing follows an original AI-generated mascot concept. Both illustrations are original AI-generated images. The [English diagram](architecture.svg) and [Chinese diagram](architecture.zh-CN.svg) are editable SVGs. The [console screenshot](console.png) shows the local read-only UI with synthetic data.
 
 ## Refresh and verify
 

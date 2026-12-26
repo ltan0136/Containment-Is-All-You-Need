@@ -1,4 +1,9 @@
-# Containment Is All You Need
+<h1 align="center">
+  <img src="public/mark.svg" width="112" height="112" alt="Cora, the armored pangolin, holding a shield marked C"><br>
+  Containment Is All You Need
+</h1>
+
+<p align="center"><strong>Contain the risk. Keep the core running.</strong></p>
 
 **English** · [简体中文](README.zh-CN.md)
 
@@ -147,5 +152,9 @@ In the [payment example](docs/console.png), the original receipt and financial a
 The gateway, underlying host, clocks and key custody remain trusted. A dishonest enrolled witness, host compromise, irreversible external effects and cross-host failover require separate controls. The local launcher shares an OS account. The experiments establish behavior under the [documented assumptions](SECURITY.md).
 
 [Architecture](docs/architecture.md) · [API](docs/api.md) · [Limits and migration](docs/local-limits.md) · [Operations](docs/operations.md) · [Intake and recovery](docs/ingress-and-recovery.md) · [Development](CONTRIBUTING.md)
+
+### Meet Cora
+
+[Cora](public/mark.svg) is the pangolin carrying our shield. Her name echoes *core*. Each plate protects one area, and the C on her shield stands for both **containment** and **continuity**. When a store pauses a risky export, the checkout line keeps moving.
 
 No license for the original project code has been selected. Third-party attribution is in [NOTICE](NOTICE).

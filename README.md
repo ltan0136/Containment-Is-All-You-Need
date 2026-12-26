@@ -10,6 +10,8 @@
 
 The gateway checks every new effect against local limits, identity and active restrictions. An optional model can request a temporary reduction in capacity. Recovery requires independent records, two signatures, a rollback-only trial and readback. These are synthetic businesses with real HTTP requests, process failures and SQLite transactions. Keep customer data and production systems outside the lab.
 
+[Verified distribution](docs/delivery.md) adds opt-in recipient and version checks to bank and social scopes. Test an equal-size audience swap, a revised report and consent withdrawn from several queued campaigns while core work continues.
+
 ### Explore without running services
 
 Open [the guide](docs/tour/index.html) from a local checkout. Select banking, social, retail or payments. Compare fixed-rule estimates against committed activity, then see how unused reservations affect other customers. Run `npm run tour` to build one portable file at `reports/containment-tour.html`. It needs no credentials or live services.

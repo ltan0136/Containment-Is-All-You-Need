@@ -16,6 +16,7 @@ import {
   scopes,
 } from '../contracts.ts';
 import { database, transaction } from '../db.ts';
+import { deliveries, deliveryUpgrade } from '../deliveries.ts';
 import { authorize, Problem, server } from '../http.ts';
 import { identities, identityUpgrade } from '../identity.ts';
 
@@ -52,6 +53,7 @@ export function gateway(c: Config) {
     'ALTER TABLE holds ADD COLUMN anchor TEXT; ALTER TABLE authorized_trials ADD COLUMN witness TEXT;',
     safetyUpgrade,
     reservationUpgrade,
+    deliveryUpgrade,
   ]);
   const budget = admission(db);
   const sample = observations(db);
@@ -130,7 +132,7 @@ export function gateway(c: Config) {
 
   // Both the hold and each business write serialize on the gateway database.
   // A replay of a committed request returns its original result, never a second effect.
-  function commit(o: Operation, trialId?: string, actor?: string) {
+  function commit(o: Operation, trialId?: string, actor?: string, selectedSize?: number) {
     const previous = oldRequest.get(o.scope, o.requestId);
     if (previous) {
       if (
@@ -140,7 +142,10 @@ export function gateway(c: Config) {
         previous.units !== (o.units ?? null)
       )
         throw new Problem(409, 'request_id_reused');
-      if (o.action === scopes[o.scope].risk) booked.replay(o, actor);
+      if (o.action === scopes[o.scope].risk) {
+        if (protectedScope(o.scope)) throw new Problem(403, 'delivery_required');
+        booked.replay(o, actor);
+      }
       return { seq: previous.seq, replayed: true };
     }
     const anchor = lookup.get(o.scope, o.ref);
@@ -150,7 +155,9 @@ export function gateway(c: Config) {
       if (!anchor) throw new Problem(409, 'missing_reference');
       if (!trialId) safetyMode.requireManaged(o.scope);
       if (!trialId && active.get(o.scope, o.action)?.n) throw new Problem(423, 'scoped_hold');
-      exposure = exposureOf(o, Number(anchor.units));
+      if (!trialId && selectedSize === undefined && protectedScope(o.scope))
+        throw new Problem(403, 'delivery_required');
+      exposure = selectedSize ?? exposureOf(o, Number(anchor.units));
       if (!trialId)
         budget.check(
           o.scope,
@@ -172,6 +179,10 @@ export function gateway(c: Config) {
     ).lastInsertRowid;
     return { seq, replayed: false };
   }
+
+  const protectedScope = deliveries(app, db, c, authorizeClient, (job, actor, size) =>
+    commit(job, undefined, actor, size),
+  );
 
   // Exercise the real insert in a savepoint. A second normal attempt must still be denied.
   function probe(name: Scope, ref: string, id: string, reason: 'manual_takeover' | 'scoped_hold') {
@@ -261,6 +272,7 @@ export function gateway(c: Config) {
     return {
       ...budget.read(name, now),
       reserved: booked.usage(name, now),
+      deliveryRequired: protectedScope(name),
       temporary: temporary.active(name, now),
       safety: safetyMode.state(name),
       activeHolds: active.get(name, scopes[name].risk)?.n,

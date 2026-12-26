@@ -22,7 +22,7 @@ export async function namedClient(c: Config, scope: Scope, principal: string, li
   const prepare = (job: Operation) => send('/v1/reservations/prepare', job);
   const submit = (input: unknown) => send('/v1/reservations', input);
   const job = (input: unknown) => send('/v1/operations', input);
-  return { prepare, submit, job, view };
+  return { prepare, submit, job, view, send };
 }
 export async function signedBooking(c: Config, intent: Reservation) {
   const check = await call(c, 'gateway', 'inspector', '/v1/reservations/check', intent);

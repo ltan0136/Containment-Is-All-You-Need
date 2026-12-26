@@ -5,14 +5,17 @@ import type { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { adjustment, type Config, receipt } from './contracts.ts';
+import { type Delivery, intent } from './delivery-proof.ts';
 import { Problem } from './http.ts';
 import { type Reservation, reservation } from './reservation-proof.ts';
 import { type Review, review, signature } from './review.ts';
 
 export const attestation = z.strictObject({ at: z.number().int().positive(), proof: signature });
 export const maxAttestationAge = 15000;
-type Facts = Review | Reservation;
+type Facts = Review | Reservation | Delivery;
 function message(facts: Facts, at: number) {
+  if ('audience' in facts)
+    return Buffer.from(JSON.stringify(['containment/delivery-receipt/v1', at, intent.parse(facts)]));
   if ('job' in facts)
     return Buffer.from(
       JSON.stringify(['containment/reservation-receipt/v1', at, reservation.parse(facts)]),

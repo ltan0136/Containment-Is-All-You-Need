@@ -13,6 +13,7 @@ import {
   scopes,
   states,
 } from '../src/contracts.ts';
+import { intent, source } from '../src/delivery-proof.ts';
 import { reservationCap } from '../src/reservation-proof.ts';
 import { reservationReader } from '../src/reservations.ts';
 import { freezeCommand, returnCommand, safetyReader } from '../src/safety.ts';
@@ -91,7 +92,12 @@ function usage(stores: Stores) {
   const budget = admission(gateway);
   const state = safetyReader(gateway);
   const reservations = reservationReader(gateway);
-  const sql = `SELECT job.*,base.units AS anchor FROM operations AS job
+  const sql = `SELECT job.*,base.units AS anchor,enrollment.afterSeq,
+  d.intent,d.principal,d.ref AS deliveredRef,d.scope AS deliveredScope,d.requestId AS deliveredId,s.document
+  FROM operations AS job
+  LEFT JOIN delivery_scopes AS enrollment ON enrollment.scope=job.scope
+  LEFT JOIN deliveries AS d ON d.seq=job.seq
+  LEFT JOIN delivery_sources AS s ON s.scope=d.scope AND s.ref=d.ref
   LEFT JOIN operations AS base ON base.scope=job.scope AND base.ref=job.ref AND base.units IS NOT NULL AND base.seq<job.seq`;
   for (const row of gateway.prepare(sql).iterate()) {
     const o = operation.safeParse({
@@ -102,10 +108,37 @@ function usage(stores: Stores) {
       units: row.units ?? undefined,
       quantity: row.quantity ?? undefined,
     });
+    const protectedWrite =
+      row.units === null && row.afterSeq !== null && Number(row.seq) > Number(row.afterSeq);
+    requireState(protectedWrite === (row.intent !== null), 'delivery_coverage');
+    let selected: number | undefined;
+    if (protectedWrite) {
+      const receipt = intent.parse(JSON.parse(String(row.intent)));
+      const document = source.parse(JSON.parse(String(row.document)));
+      requireState(
+        receipt.job.scope === row.scope &&
+          row.scope === row.deliveredScope &&
+          receipt.job.ref === row.ref &&
+          row.ref === row.deliveredRef &&
+          receipt.job.requestId === row.requestId &&
+          row.requestId === row.deliveredId &&
+          receipt.job.action === row.action &&
+          (receipt.job.quantity ?? null) === row.quantity &&
+          receipt.principal === row.principal &&
+          receipt.units === row.anchor &&
+          document.scope === row.scope &&
+          document.ref === row.ref &&
+          document.content === receipt.content &&
+          document.revision === receipt.revision &&
+          receipt.size <= document.recipients.length,
+        'delivery_record',
+      );
+      selected = receipt.size;
+    }
     requireState(
       o.success &&
         (row.units === null
-          ? row.anchor !== null && row.exposure === exposureOf(o.data, Number(row.anchor))
+          ? row.anchor !== null && row.exposure === (selected ?? exposureOf(o.data, Number(row.anchor)))
           : row.exposure === null),
       'operation_volume',
     );

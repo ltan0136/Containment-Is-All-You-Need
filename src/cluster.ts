@@ -18,19 +18,18 @@ export const capabilities: Record<Service, Role[]> = {
     'security',
     'owner',
   ],
-  gateway: ['registrar', 'journal', 'client', 'executor', 'release'],
+  gateway: ['analyst', 'registrar', 'journal', 'client', 'executor', 'release'],
   ledger: ['accounting', 'receipt_reader'],
   detector: ['detector', 'journal'],
 };
+const dedicated: readonly Role[] = ['analyst', 'otel', 'wazuh', 'release', 'registrar'];
 export function localConfig(dir = resolve('.guard'), ephemeral = false): Config {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const path = join(dir, 'tokens.json');
   if (!existsSync(path)) {
     const data = Object.fromEntries(
       roles
-        .filter(
-          (role) => role !== 'otel' && role !== 'wazuh' && role !== 'release' && role !== 'registrar',
-        )
+        .filter((role) => !dedicated.includes(role))
         .map((role) => [role, randomBytes(32).toString('hex')]),
     );
     writeFileSync(path, JSON.stringify(data, null, 2), { flag: 'wx', mode: 0o600 });
@@ -38,7 +37,7 @@ export function localConfig(dir = resolve('.guard'), ephemeral = false): Config 
   const tokens: Tokens = JSON.parse(readFileSync(path, 'utf8'));
   // A separate file lets the connector run without access to the application's other roles.
   // Preserve existing enrollments when adding a new capability.
-  for (const role of ['otel', 'wazuh', 'release', 'registrar'] as const) {
+  for (const role of dedicated) {
     const path = join(dir, `${role}.token`);
     if (!existsSync(path))
       writeFileSync(path, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 });

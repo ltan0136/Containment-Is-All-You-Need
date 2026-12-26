@@ -10,6 +10,8 @@
   "scripts": {
     "compare": "node tools/compare.ts",
     "benchmark": "node tools/benchmark.ts",
+    "peers": "node tools/peers.ts",
+    "federation": "node tools/federation.ts",
     "safety": "node tools/safety.ts",
     "agent": "node tools/agent.ts",
     "advise": "node tools/advise.ts",

@@ -42,6 +42,8 @@ jobs:
         run: npm run benchmark
       - name: Compare single and cooperating agents on identical demand
         run: npm run compare
+      - name: Exercise independent local gateways and corroborated pressure
+        run: npm run federation
       - run: npm audit --omit=dev --audit-level=high
       - run: git diff --exit-code
 

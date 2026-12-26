@@ -117,6 +117,8 @@ Starting with gateway schema v7, [independent ledger confirmation](docs/witness.
 
 The [direct takeover channel](docs/takeover.md) preserves essential service under an untrusted controller. An operator can freeze a sensitive action without it and return authority only after a new witnessed decision.
 
+Try `npm run federation` for [cooperation between three locally isolated sites](docs/federation.md). Each site keeps its credentials and journal local. Only signed pressure signals cross the reporting boundary.
+
 ## Scope
 
 The [telemetry integration](docs/telemetry.md) combines a Wazuh agent and manager with an OpenTelemetry Collector on internal networks. Its isolated synthetic exercise is separate from the default local stack.

@@ -90,6 +90,8 @@ Finish a scope's existing review before repeating the example for that scope. Us
 
 ## What to review
 
+The optional [Linux Compose exercise](docs/compose.md) adds a separate retail service, scoped credentials, per-service mounts and an outage during live business requests.
+
 [Operations](docs/operations.md) covers named business clients, expiry, revocation, asset dependencies and the read-only access audit.
 
 | Question | Implementation | Test |

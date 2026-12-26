@@ -40,3 +40,31 @@ jobs:
         run: npm run evaluate
       - run: npm audit --omit=dev --audit-level=high
       - run: git diff --exit-code
+
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Exercise an isolated outlet across controller loss
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LOCAL_UID="$(id -u)" LOCAL_GID="$(id -g)"
+          trap 'docker compose down --remove-orphans' EXIT
+          npm run provision
+          docker compose config -q
+          docker compose build gateway
+          docker compose up -d --wait --wait-timeout 90
+          docker compose run --rm --no-deps exercise prepare
+          docker compose stop control
+          docker compose run --rm --no-deps exercise offline
+          docker compose up -d --wait --wait-timeout 90 control
+          docker compose run --rm --no-deps exercise recover

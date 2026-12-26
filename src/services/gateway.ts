@@ -40,7 +40,7 @@ export function gateway(c: Config) {
     auditUpgrade + identityUpgrade,
   ]);
   const budget = admission(db);
-  const app = server();
+  const app = server(c.network ? 'gateway' : undefined);
   auditAccess(app, db);
   const authorizeClient = identities(app, db, c);
   app.addHook('onClose', async () => db.close());

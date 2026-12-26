@@ -1,0 +1,34 @@
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { capabilities, localConfig } from '../src/cluster.ts';
+
+const root = resolve('.guard/compose');
+const operator = join(root, 'operator');
+const c = localConfig(operator);
+function provision(name: string, data: object) {
+  const dir = join(root, name);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  mkdirSync(join(dir, 'state'), { recursive: true, mode: 0o700 });
+  const path = join(dir, 'config.json');
+  const value = JSON.stringify(data);
+  if (existsSync(path)) {
+    if (readFileSync(path, 'utf8') !== value)
+      throw Error(`Credential drift for ${name}. Stop and reconcile enrollment first.`);
+  } else writeFileSync(path, value, { flag: 'wx', mode: 0o600 });
+}
+for (const [service, roles] of Object.entries(capabilities)) {
+  const tokens = Object.fromEntries(roles.map((role) => [role, c.tokens[role]]));
+  provision(service, { ...c, dir: '/state', network: 'compose', tokens });
+}
+provision('operator', { ...c, dir: '/operator', network: 'compose' });
+const secret = () => randomBytes(32).toString('hex');
+const path = join(operator, 'shop.json');
+if (!existsSync(path))
+  writeFileSync(path, JSON.stringify({ front: secret(), outbound: secret() }), {
+    flag: 'wx',
+    mode: 0o600,
+  });
+const { front, outbound } = JSON.parse(readFileSync(path, 'utf8'));
+provision('shop', { ...c, dir: '/state', network: 'compose', tokens: { client: outbound }, front });
+console.log('Prepared separate private service views. No published ports.');

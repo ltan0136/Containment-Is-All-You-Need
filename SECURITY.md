@@ -4,6 +4,8 @@ Containment Is All You Need is an experimental, single-host lab for synthetic bu
 
 ## Report a problem
 
+The optional [Compose profile](docs/compose.md) listens inside an internal Docker bridge. It publishes no ports. It requires a trusted host and private network. The shop gets one scoped upstream credential. The synthetic driver has broad authority for verification only.
+
 Prefer the repository's private vulnerability reporting channel if enabled. Otherwise ask the maintainer for a private contact in a public issue without posting sensitive details. Include the revision, observed invariant violation and a minimal synthetic reproduction. Do not post local state, bearer tokens, production logs or customer data.
 
 ## Trust boundaries

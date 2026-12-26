@@ -102,6 +102,7 @@ export const roles = [
   'guardian',
   'journal',
   'receipt_reader',
+  'inspector',
   'client',
   'accounting',
   'detector',

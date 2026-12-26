@@ -70,8 +70,25 @@ services:
     <<: *service
     profiles: [test]
     volumes:
-      - ./.guard/compose/operator:/operator:ro
+      - ./.guard/compose/exercise/config.json:/operator/config.json:ro
+      - ./.guard/compose/operator/shop.json:/operator/shop.json:ro
     entrypoint: ["node", "tools/compose-check.ts"]
+
+  review-security:
+    <<: *service
+    profiles: [test]
+    volumes:
+      - ./.guard/compose/review-security/config.json:/review/config.json:ro
+      - ./.guard/compose/operator/review-security.pem:/review/review-security.pem:ro
+    entrypoint: ["node", "tools/isolated-review.ts", "security"]
+
+  review-owner:
+    <<: *service
+    profiles: [test]
+    volumes:
+      - ./.guard/compose/review-owner/config.json:/review/config.json:ro
+      - ./.guard/compose/operator/review-owner.pem:/review/review-owner.pem:ro
+    entrypoint: ["node", "tools/isolated-review.ts", "owner"]
 
 networks:
   lab:

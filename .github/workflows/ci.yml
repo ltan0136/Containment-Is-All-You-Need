@@ -82,7 +82,7 @@ jobs:
           docker compose up -d --wait --wait-timeout 90 gateway
           docker compose run --rm --no-deps exercise settle
           docker compose up -d --wait --wait-timeout 90 control
-          docker compose run --rm --no-deps exercise recover
+          bash deploy/review.sh
   telemetry:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

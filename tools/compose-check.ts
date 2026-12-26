@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { setTimeout as pause } from 'node:timers/promises';
 import type { Config } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
 import { fingerprint } from '../src/identity.ts';
-import { approveBoth, client } from './client.ts';
+import { client } from './client.ts';
 
 import { logSample } from './log-fixture.ts';
 
 const c: Config = JSON.parse(readFileSync('/operator/config.json', 'utf8'));
+assert.deepEqual(Object.keys(c.tokens).sort(), ['accounting', 'client', 'observer', 'registrar']);
+for (const role of ['security', 'owner'])
+  assert.equal(existsSync(`/operator/review-${role}.pem`), false);
 const { front, outbound } = JSON.parse(readFileSync('/operator/shop.json', 'utf8'));
 const order = client(c, 'store-A17', 'A17-sale', 1900);
 async function post(kind: 'sales' | 'exports', key: string) {
@@ -123,11 +126,24 @@ switch (process.argv[2]) {
     assert.equal((await post('exports', 'export-1')).data.replayed, true);
     break;
   }
-  case 'recover': {
+  case 'evidence': {
     assert.equal((await order.record()).status, 200);
     const x = await order.find((i) => i.state === 'review', 30000);
     assert.equal(x.review?.exposure, 15);
-    await approveBoth(c, x);
+    assert.equal(x.review?.jobs, 3);
+    assert.deepEqual(x.approvals, []);
+    console.log(x.id, x.version);
+    break;
+  }
+  case 'one-vote': {
+    const x = await order.find((i) => i.state === 'review');
+    assert.deepEqual(x.approvals, ['security']);
+    assert.equal(Object.hasOwn(x, 'signatures'), false);
+    assert.equal((await post('exports', 'awaiting-owner')).status, 423);
+    assert.equal((await post('sales', 'during-review')).status, 200);
+    break;
+  }
+  case 'recover': {
     await order.find((i) => i.state === 'closed', 30000);
     assert.equal((await post('exports', 'after')).status, 200);
     break;
@@ -135,4 +151,4 @@ switch (process.argv[2]) {
   default:
     throw Error('Unknown exercise phase');
 }
-console.log('Container check passed', process.argv[2]);
+if (process.argv[2] !== 'evidence') console.log('Container check passed', process.argv[2]);

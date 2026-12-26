@@ -99,6 +99,10 @@ test('repeated provisioning keeps separate role views and an unsigned business d
   assert.deepEqual(roles('exercise'), ['accounting', 'client', 'observer', 'registrar']);
   for (const role of reviewers)
     assert.deepEqual(roles(`review-${role}`), ['inspector', 'receipt_reader', role].sort());
+  assert.deepEqual(roles('ledger'), ['accounting', 'courier', 'receipt_reader', 'recipient']);
+  for (const service of ['control', 'gateway', 'detector', 'exercise']) {
+    for (const role of ['courier', 'recipient']) assert.ok(!roles(service).includes(role));
+  }
   assert.equal(capabilities.control.includes('inspector'), false);
   assert.ok(roles('gateway').includes('inspector'));
 });

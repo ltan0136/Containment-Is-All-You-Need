@@ -5,6 +5,7 @@ import { observations } from '../analysis/features.ts';
 import { auditAccess, auditUpgrade } from '../audit.ts';
 import {
   type Config,
+  depot,
   type Hold,
   hold,
   id,
@@ -22,6 +23,8 @@ import { authorize, Problem, server } from '../http.ts';
 import { identities, identityUpgrade } from '../identity.ts';
 
 import { leases, leaseUpgrade, proposal } from '../leases.ts';
+import { warehouse } from '../logistics/gateway.ts';
+import { warehouseUpgrade } from '../logistics/inventory.ts';
 import { reservations, reservationUpgrade } from '../reservations.ts';
 import { type Review, review, reviewers, signedReview, validVote } from '../review.ts';
 
@@ -56,6 +59,7 @@ export function gateway(c: Config) {
     reservationUpgrade,
     deliveryUpgrade,
     settlementUpgrade,
+    warehouseUpgrade,
   ]);
   const budget = admission(db);
   const sample = observations(db);
@@ -135,6 +139,8 @@ export function gateway(c: Config) {
   // Both the hold and each business write serialize on the gateway database.
   // A replay of a committed request returns its original result, never a second effect.
   function commit(o: Operation, trialId?: string, actor?: string, selectedSize?: number) {
+    const isDepot = scopes[o.scope].risk === 'dispatch_parcels';
+    if (isDepot && o.units !== undefined && !actor) throw new Problem(403, 'named_client_required');
     const previous = oldRequest.get(o.scope, o.requestId);
     if (previous) {
       if (
@@ -145,6 +151,7 @@ export function gateway(c: Config) {
       )
         throw new Problem(409, 'request_id_reused');
       if (o.action === scopes[o.scope].risk) {
+        if (isDepot) throw new Problem(403, 'manifest_required');
         if (protectedScope(o.scope)) throw new Problem(403, 'delivery_required');
         booked.replay(o, actor);
       }
@@ -157,6 +164,8 @@ export function gateway(c: Config) {
       if (!anchor) throw new Problem(409, 'missing_reference');
       if (!trialId) safetyMode.requireManaged(o.scope);
       if (!trialId && active.get(o.scope, o.action)?.n) throw new Problem(423, 'scoped_hold');
+      if (!trialId && isDepot && selectedSize === undefined)
+        throw new Problem(403, 'manifest_required');
       if (!trialId && selectedSize === undefined && protectedScope(o.scope))
         throw new Problem(403, 'delivery_required');
       exposure = selectedSize ?? exposureOf(o, Number(anchor.units));
@@ -188,6 +197,10 @@ export function gateway(c: Config) {
     c,
     authorizeClient,
     (job, actor, size) => commit(job, undefined, actor, size),
+  );
+
+  const stock = warehouse(app, db, c, authorizeClient, (job, actor, size) =>
+    commit(job, undefined, actor, size),
   );
 
   // Exercise the real insert in a savepoint. A second normal attempt must still be denied.
@@ -243,8 +256,10 @@ export function gateway(c: Config) {
     return transaction(db, () => commit(o, undefined, actor));
   });
   app.post('/v1/confirmations', async (req) => {
-    authorizeClient(req, (req.body as { scope?: unknown } | null)?.scope);
+    const actor = authorizeClient(req, (req.body as { scope?: unknown } | null)?.scope);
     const o = operation.parse(req.body);
+    if (scopes[o.scope].risk === 'dispatch_parcels' && !actor)
+      throw new Problem(403, 'named_client_required');
     if (o.action !== scopes[o.scope].core) throw new Problem(400, 'expected_core');
     const prior = oldRequest.get(o.scope, o.requestId);
     if (!prior) throw new Problem(404, 'unknown_request');
@@ -278,6 +293,7 @@ export function gateway(c: Config) {
     return {
       ...budget.read(name, now),
       reserved: booked.usage(name, now),
+      inventory: scopes[name].risk === 'dispatch_parcels' ? stock(depot.parse(name)) : undefined,
       deliveryRequired: protectedScope(name),
       delivery: protectedScope(name) ? deliveryCounts(name) : undefined,
       temporary: temporary.active(name, now),

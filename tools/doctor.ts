@@ -6,6 +6,7 @@ import { capabilities } from '../src/cluster.ts';
 import {
   type Alert,
   alert,
+  depot,
   type Incident,
   operation,
   roles,
@@ -16,9 +17,11 @@ import {
 import { audienceHash, intent, source } from '../src/delivery-proof.ts';
 import { authenticReceipt, confirmation, dispatchId, observation } from '../src/delivery-receipt.ts';
 import { deliveryCounts, resultOf } from '../src/delivery-status.ts';
+import { stockReader } from '../src/logistics/inventory.ts';
 import { reservationCap } from '../src/reservation-proof.ts';
 import { reservationReader } from '../src/reservations.ts';
 import { freezeCommand, returnCommand, safetyReader } from '../src/safety.ts';
+import { checkShipments } from './inspect-shipments.ts';
 import { inspectCopy, requireState, StateError, type Stores, schemas } from './stopped-state.ts';
 
 function holds({ gateway, control }: Stores) {
@@ -122,6 +125,8 @@ function checkReceipts(stores: Stores, witnessKey: string) {
 }
 function usage(stores: Stores, witnessKey: string) {
   checkReceipts(stores, witnessKey);
+  checkShipments(stores, witnessKey);
+  const stock = stockReader(stores.gateway);
   const distribution = deliveryCounts(stores.gateway);
   const enrolled = stores.gateway.prepare('SELECT 1 FROM delivery_scopes WHERE scope=?');
   takeovers(stores);
@@ -203,6 +208,7 @@ function usage(stores: Stores, witnessKey: string) {
       manual,
       generation,
       reserved,
+      ...(action === 'dispatch_parcels' ? { inventory: stock(depot.parse(name)) } : {}),
       ...(enrolled.get(name) ? { delivery: distribution(name) } : {}),
       activeHolds: active.get(name)?.n,
       jobs: usage.jobs,
@@ -281,6 +287,11 @@ export async function doctor(dir?: string) {
       roles.every((r) => Object.values(capabilities).some((list) => list.includes(r))) &&
         !capabilities.detector.includes('release') &&
         !capabilities.detector.includes('executor') &&
+        ['courier', 'recipient'].every((r) =>
+          Object.entries(capabilities).every(
+            ([name, list]) => list.some((role) => role === r) === (name === 'ledger'),
+          ),
+        ) &&
         !capabilities.control.includes('accounting') &&
         !capabilities.control.includes('guardian'),
       'capabilities',

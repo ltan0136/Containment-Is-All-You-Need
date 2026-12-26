@@ -29,12 +29,14 @@ export function episodes(split: 'train' | 'validation' | 'test', perFamily = 48)
     MersenneTwister19937.seed({ train: 4091, validation: 7121, test: 9209 }[split]),
   );
   const out: Episode[] = [];
+  // The published benchmark covers the original four action families only.
+  const actions = ['export_members', 'batch_refund', 'broadcast', 'export_report'] as const;
   for (const [group, risky, range, prior, normal, peakRange, future] of families.slice(
     0,
     split === 'test' ? 8 : 6,
   )) {
     for (let i = 0; i < perFamily; i++) {
-      const action = rng.pick(Object.keys(limits) as (keyof typeof limits)[]);
+      const action = rng.pick(actions);
       const maxVolume = limits[action].window;
       const jobs = Math.min(maxVolume, rng.integer(range[0], range[1]));
       const peak = Math.min(jobs, rng.integer(peakRange[0], peakRange[1]));

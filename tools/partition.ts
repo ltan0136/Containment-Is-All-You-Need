@@ -5,16 +5,16 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as pause } from 'node:timers/promises';
 import type { Cluster } from '../src/cluster.ts';
-import { type Scope, scope } from '../src/contracts.ts';
+import { comparisonScopes, type Scope } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
 import { fingerprint } from '../src/identity.ts';
 import { objective } from '../src/objectives.ts';
 import { shop } from '../src/services/shop.ts';
 
-export async function partition(lab: Cluster) {
+export async function partition(lab: Cluster, names: readonly Scope[] = comparisonScopes) {
   const c = lab.config;
   const outlets = new Map<Scope, ReturnType<typeof shop>>();
-  const sites = scope.options.map((name, i) => ({
+  const sites = names.map((name, i) => ({
     name,
     principal: `outlet-${i}`,
     dir: join(c.dir, name),

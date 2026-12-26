@@ -7,13 +7,16 @@ import { z } from 'zod';
 import { adjustment, type Config, receipt } from './contracts.ts';
 import { type Delivery, intent } from './delivery-proof.ts';
 import { Problem } from './http.ts';
+import { type Shipment, shipment } from './logistics/proof.ts';
 import { type Reservation, reservation } from './reservation-proof.ts';
 import { type Review, review, signature } from './review.ts';
 
 export const attestation = z.strictObject({ at: z.number().int().positive(), proof: signature });
 export const maxAttestationAge = 15000;
-type Facts = Review | Reservation | Delivery;
+type Facts = Review | Reservation | Delivery | Shipment;
 function message(facts: Facts, at: number) {
+  if ('manifestHash' in facts)
+    return Buffer.from(JSON.stringify(['containment/shipment-receipt/v1', at, shipment.parse(facts)]));
   if ('audience' in facts)
     return Buffer.from(JSON.stringify(['containment/delivery-receipt/v1', at, intent.parse(facts)]));
   if ('job' in facts)

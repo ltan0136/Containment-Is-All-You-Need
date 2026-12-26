@@ -8,6 +8,7 @@ export const limits = {
   export_members: { unit: 'member_rows', single: 50, window: 200, total: 400 },
   batch_refund: { unit: 'cents', single: 50000, window: 100000, total: 200000 },
   broadcast: { unit: 'recipients', single: 100, window: 500, total: 1000 },
+  dispatch_parcels: { unit: 'parcels', single: 20, window: 60, total: 180 },
   export_report: { unit: 'external_copies', single: 5, window: 10, total: 20 },
 } as const;
 export const jobLimits = { windowMs: 15000, window: 100, total: 200 } as const;

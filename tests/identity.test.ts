@@ -72,7 +72,7 @@ test('dependency inventory distinguishes a stopped witness from a gateway outage
   const state = await assets();
   assert.equal(state.witnessLive, false);
   assert.deepEqual(state.restrictions, { held: 0, manual: 0, temporary: 0 });
-  assert.equal(state.entries.length, 8);
+  assert.equal(state.entries.length, 10);
   assert.ok(state.entries.every((row) => row.gatewayReadable));
   assert.equal((await client(c, 'store-A17', 'alive', 1).core()).status, 200);
   await lab.stop('gateway');

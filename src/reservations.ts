@@ -9,7 +9,6 @@ import { transaction } from './db.ts';
 import { authorize, Problem } from './http.ts';
 import type { identities } from './identity.ts';
 import {
-  authorizations,
   authorizedReservation,
   plannedOperation,
   type Reservation,
@@ -17,6 +16,7 @@ import {
   reservationCap,
   reservationMs,
 } from './reservation-proof.ts';
+import { authorizations } from './review.ts';
 import { safetyReader } from './safety.ts';
 import { attestation, awaitIssuance, witnessed } from './witness.ts';
 

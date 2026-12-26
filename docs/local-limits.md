@@ -6,12 +6,13 @@ The gateway checks the registered sensitive action for the whole scope in the sa
 | --- | --- | ---: | ---: | ---: |
 | Member export | Synthetic rows in the job | 50 | 200 | 400 |
 | Refund | Full anchored cents | 50,000 | 100,000 | 200,000 |
-| Broadcast | Anchored recipient count | 100 | 500 | 1,000 |
+| Broadcast | Anchored count, or the selected count under [delivery verification](delivery.md) | 100 | 500 | 1,000 |
 | Report export | Synthetic external copies | 5 | 10 | 20 |
+| [Warehouse dispatch](logistics.md) | Manifest labels | 20 | 60 | 180 |
 
 Each scope also has an independent ceiling of 100 jobs in 15 seconds and 200 cumulative jobs. Limits are inclusive. The window excludes the exact lower endpoint and conservatively includes records dated ahead of the gateway clock. A large clock advance can expire a rolling window. The cumulative limit still applies. Check usage with `npm run operator -- budget store-A17`.
 
-For retail and report jobs an optional positive integer `quantity` defines the actual synthetic effect, defaulting to one. Payment and messaging jobs cannot supply it. Their immutable anchor sets the charge. A real connector must derive size from the authoritative output, bind the same payload to execution and separately verify recipients, classification and destinations. These example thresholds are lab parameters, not calibrated risk tolerance. They do not bound data held outside the gateway.
+For retail and report jobs an optional positive integer `quantity` defines the actual synthetic effect, defaulting to one. Payment and messaging jobs cannot supply it. The immutable anchor sets the ordinary charge. Enrolled delivery jobs additionally require exact content and audience proof. Each warehouse dispatch requires a quantity matching its approved packing list. A real connector must derive size from the authoritative output, bind the same payload to execution and separately verify recipients, classification and destinations. These example thresholds are lab parameters, not calibrated risk tolerance. They do not bound data held outside the gateway.
 
 Rolling limits expire with time. Cumulative use survives restarts, new references, successful reviews and replay. The current cumulative budget covers the retained journal. Exhaustion suspends that scope's sensitive operation even after incident closure. Core traffic continues. Do not erase history to renew it. Controlled replenishment requires a separate authorization decision. The rollback-only trial tests the scoped hold, consumes no budget and cannot replenish it.
 

@@ -29,10 +29,12 @@ export const capabilities: Record<Service, Role[]> = {
     'executor',
     'release',
   ],
-  ledger: ['accounting', 'receipt_reader'],
+  ledger: ['accounting', 'receipt_reader', 'courier', 'recipient'],
   detector: ['detector', 'journal'],
 };
 export const dedicated: readonly Role[] = [
+  'courier',
+  'recipient',
   'inspector',
   'guardian',
   'proposer',

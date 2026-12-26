@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { setTimeout as pause } from 'node:timers/promises';
-import type { Config } from '../src/contracts.ts';
+import type { Config, Scope } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
 import { pendingLimit, pendingMs } from '../src/intake.ts';
 import { shop } from '../src/services/shop.ts';
@@ -13,8 +13,8 @@ import { fixture } from './stack.ts';
 
 const front = randomBytes(32).toString('hex');
 const order = (requestId: string, units = 100) => ({ requestId, ref: requestId, units });
-function outlet(c: Config) {
-  const app = shop(c, front);
+function outlet(c: Config, scope: Scope = 'store-A17') {
+  const app = shop(c, front, scope);
   const send = (path: string, payload?: object, token = front) =>
     app.inject({
       method: payload ? 'POST' : 'GET',
@@ -34,6 +34,22 @@ function outlet(c: Config) {
   }
   return { add, send, wait, close: () => app.close() };
 }
+test('a disconnected depot accepts bounded positive stock receipts only', async (t) => {
+  const { c, dispose } = fixture();
+  const local = outlet(c, 'depot-L01');
+  t.after(async () => {
+    await local.close();
+    await dispose();
+  });
+  assert.equal((await local.add('empty', 0)).statusCode, 422);
+  assert.equal((await local.add('large', 101)).statusCode, 422);
+  assert.equal(
+    (await local.send('', { ...order('outbound', 1), action: 'dispatch_parcels' })).statusCode,
+    400,
+  );
+  for (let i = 0; i < 10; i++) assert.equal((await local.add(`lot-${i}`, 100)).statusCode, 202);
+  assert.equal((await local.add('full', 1)).statusCode, 429);
+});
 test('outlet accepts provisional core work during gateway loss, then settles exactly once after both restarts', async (t) => {
   const { lab, c, dispose } = fixture();
   await lab.start('gateway');

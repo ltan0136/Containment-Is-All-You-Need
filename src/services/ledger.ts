@@ -6,6 +6,8 @@ import { observations, observationUpgrade } from '../delivery-ledger.ts';
 import { intent } from '../delivery-proof.ts';
 import { authorize, Problem, server } from '../http.ts';
 
+import { parcelLedger, scansUpgrade } from '../logistics/ledger.ts';
+import { shipment } from '../logistics/proof.ts';
 import { reservation } from '../reservation-proof.ts';
 import { review } from '../review.ts';
 import { awaitTimestamp, witness } from '../witness.ts';
@@ -28,6 +30,7 @@ export function ledger(c: Config) {
   `,
       auditUpgrade,
       observationUpgrade,
+      scansUpgrade,
     ],
   );
   const app = server(c.network ? 'ledger' : undefined);
@@ -35,6 +38,13 @@ export function ledger(c: Config) {
   app.addHook('onClose', async () => db.close());
   const attest = witness(c, db);
   observations(app, db, c);
+  parcelLedger(app, db, c);
+  app.post('/v1/parcels/attestations', async (req) => {
+    authorize(req, c.tokens, 'receipt_reader');
+    const facts = shipment.parse(req.body);
+    await awaitTimestamp(facts.issued);
+    return transaction(db, () => attest(facts));
+  });
   app.post('/v1/delivery-attestations', async (req) => {
     authorize(req, c.tokens, 'receipt_reader');
     const facts = intent.parse(req.body);

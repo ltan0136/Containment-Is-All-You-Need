@@ -10,7 +10,7 @@ import { signature } from './review.ts';
 const challenge = z.strictObject({
   id,
   at: z.number().int().positive(),
-  action: z.enum(['export_members', 'batch_refund', 'broadcast', 'export_report']),
+  action: z.enum(['export_members', 'batch_refund', 'broadcast', 'export_report', 'dispatch_parcels']),
 });
 const query = z.strictObject({ challenge, proof: signature });
 const response = z.strictObject({ pressure: z.boolean(), proof: signature });

@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { type Config, key, type Scope, scopes } from './contracts.ts';
+import { type Config, key, operation, type Scope, scopes } from './contracts.ts';
 import { transaction } from './db.ts';
 import { authorize, call, Problem } from './http.ts';
 
@@ -20,6 +20,7 @@ export const intakeLimits = {
   checkout: { single: 100000, total: 1000000 },
   collect: { single: 100000, total: 1000000 },
   publish: { single: 100, total: 1000 },
+  receive_stock: { single: 100, total: 1000 },
   statement: { single: 5, total: 50 },
 } as const;
 export const pendingLimit = 100;
@@ -128,7 +129,7 @@ export function intake(app: FastifyInstance, db: DatabaseSync, c: Config, token:
   app.post('/v1/intake', async (req, res) => {
     authorize(req, { client: token }, 'client');
     const x = intent.parse(req.body);
-    if (x.units > ceiling.single || (scopes[name].unit === 'cents' && x.units === 0))
+    if (x.units > ceiling.single || !operation.safeParse({ scope: name, action, ...x }).success)
       throw new Problem(422, 'outside_intake_limit');
     const status = transaction(db, () => enqueue(x));
     return res

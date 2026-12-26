@@ -37,6 +37,7 @@ The normal commands use the checked-in policy. With OPA 1.23.3 and GNU tar on Li
 | [Statistical decisions](analysis.md) | Held-out risk, forecast error, [single and cooperating agents](agent-comparison.md), opted-in gateway results | Invalid labels, unauthorized proposals, inconsistent replay or missing costs |
 | [Site reporting](federation.md) | Distinct reporters, quiet and disconnected peers, independent local pressure | Action on remote claims alone or loss of core work |
 | [Sustained disruption](resilience.md) | Eight independent objectives across four domains, gateway loss, takeover and handback | Missing or late orders, exceeded bounds, unexpected durable effects or stale authorization |
+| [Warehouse custody](logistics.md) | Named inbound operations, concurrent dispatches, stage-bound scans and stock conservation | Overselling, duplicate debits, skipped pickups, unresolved handoff treated as good stock |
 | [Isolated restoration](restore.md) | Reject a stale checkpoint and damaged copies, restart from a matched copy, reconcile four domains | Lost hold, duplicate effect, reset budget, missing alert or unverified return |
 | [Reserved capacity](reservations.md) | Same 16 traces with and without signed reservations, including absent jobs, holds and manual control | Lost core work, unchecked capacity increase or missing opportunity cost |
 | [Container exercise](compose.md) | Retail outlet restart, separate reviewer mounts, one vote followed by two | Shared driver keys, lost provisional order, premature release or failed readback |
@@ -66,7 +67,7 @@ This is one bounded workload. It cannot estimate a global false-positive rate, r
 ## Manual console check
 
 1. Run `npm start`. Verify an invalid observer token fails, then connect with the locally generated viewer token.
-2. In a second terminal run `npm run example`. Open the inventory and compare all eight scope targets, current usage and restrictions with `npm run operator -- assets`. Check the two receipts and total impact independently before each CLI vote.
+2. In a second terminal run `npm run example`. Open the inventory and compare all ten scope targets, current usage and restrictions with `npm run operator -- assets`. Check the two receipts and total impact independently before each CLI vote.
 3. Refresh the incident version and run the second role's command. Check that the timeline ends with a confirmed release readback.
 4. Export JSON. Compare `x.id` and `x.state` with `npm run operator -- inspect ID`. Verify the export omits raw signatures. Sign out and verify the token and records are gone.
 5. On a disposable test stack, check unavailable peers separately. A stopped ledger should leave gateway measurements readable. When any gateway read is missing, the combined restriction totals must be unknown. After controller loss the console must label the incident snapshot stale and clear the current inventory. Signing out should still clear the screen.

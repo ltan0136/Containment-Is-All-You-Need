@@ -27,7 +27,7 @@ test('doctor checks the policy offline, never bootstraps state and only returns 
   t.after(dispose);
   const result = await doctor();
   assert.ok(result.ok);
-  assert.equal(result.targets, 8);
+  assert.equal(result.targets, 10);
   assert.equal(result.state, null);
   const missing = join(c.dir, 'unknown');
   assert.equal((await doctor(missing)).error, 'state_directory');

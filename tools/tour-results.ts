@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import { limits } from '../src/admission.ts';
-import { scope, scopes } from '../src/contracts.ts';
+import { comparisonScopes, scope, scopes } from '../src/contracts.ts';
 
 const n = z.number().int().nonnegative();
 const counts = z.object({ requested: n, completed: n });
@@ -19,7 +19,7 @@ const trace = z.object({
 const receipt = z.object({ schema: z.literal(1), synthetic: z.literal(true), passed: z.literal(true) });
 const incident = receipt
   .omit({ passed: true })
-  .extend({ rounds: z.literal(36), results: z.array(trace).length(scope.options.length) });
+  .extend({ rounds: z.literal(36), results: z.array(trace).length(comparisonScopes.length) });
 const arm = z.object({ delivered: n, core: n, volume: n });
 const bookings = receipt.extend({
   paired: z.literal(16),

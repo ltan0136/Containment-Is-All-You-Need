@@ -6,9 +6,10 @@ export const profiles = {
   retail: { core: 'checkout', risk: 'export_members', unit: 'cents', rule: '120101' },
   payments: { core: 'collect', risk: 'batch_refund', unit: 'cents', rule: '120102' },
   social: { core: 'publish', risk: 'broadcast', unit: 'recipients', rule: '120103' },
+  logistics: { core: 'receive_stock', risk: 'dispatch_parcels', unit: 'parcels', rule: '120105' },
   bank: { core: 'statement', risk: 'export_report', unit: 'external_copies', rule: '120104' },
 } as const;
-export const scopes = {
+const original = {
   'store-A17': profiles.retail,
   'store-B03': profiles.retail,
   'merchant-M21': profiles.payments,
@@ -17,6 +18,16 @@ export const scopes = {
   'account-U91': profiles.social,
   'desk-F06': profiles.bank,
   'desk-F11': profiles.bank,
+} as const;
+// Preserve the original matched workload even as new operating profiles are enrolled.
+export const comparisonScopes = Object.keys(original) as (keyof typeof original)[];
+export const depots = ['depot-L01', 'depot-L02'] as const;
+export const depot = z.enum(depots);
+export type Depot = z.infer<typeof depot>;
+export const scopes = {
+  ...original,
+  'depot-L01': profiles.logistics,
+  'depot-L02': profiles.logistics,
 } as const;
 export const scope = z.enum(Object.keys(scopes) as [keyof typeof scopes, ...(keyof typeof scopes)[]]);
 export type Scope = z.infer<typeof scope>;
@@ -54,6 +65,14 @@ export const operation = z
   })
   .refine((o) => {
     const p = scopes[o.scope];
+    if (p.risk === 'dispatch_parcels')
+      return o.action === p.risk
+        ? o.units === undefined && o.quantity !== undefined
+        : o.action === p.core &&
+            o.quantity === undefined &&
+            o.units !== undefined &&
+            o.units > 0 &&
+            o.units <= 1000;
     if (o.action === p.risk)
       return (
         o.units === undefined &&
@@ -105,6 +124,8 @@ export const roles = [
   'inspector',
   'client',
   'accounting',
+  'courier',
+  'recipient',
   'detector',
   'executor',
   'release',

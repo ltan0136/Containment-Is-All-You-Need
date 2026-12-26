@@ -1,9 +1,8 @@
-import { verify } from 'node:crypto';
 import { z } from 'zod';
 import { exposureOf, jobLimits, limits } from './admission.ts';
 import { type Config, id, operation, type Scope, scopes } from './contracts.ts';
 import { principal } from './identity.ts';
-import { type Reviewer, reviewers, signature } from './review.ts';
+import { approvedByBoth, type authorizations, type Reviewer } from './review.ts';
 
 export const reservationMs = 120000;
 export function reservationCap(name: Scope) {
@@ -38,7 +37,6 @@ export const reservation = z
     );
   });
 export type Reservation = z.infer<typeof reservation>;
-export const authorizations = z.strictObject({ owner: signature, security: signature });
 
 export function reservationStatement(role: Reviewer, facts: Reservation) {
   return Buffer.from(JSON.stringify(['containment/reservation/v1', role, reservation.parse(facts)]));
@@ -48,12 +46,5 @@ export function authorizedReservation(
   facts: Reservation,
   signatures: z.infer<typeof authorizations>,
 ) {
-  return reviewers.every((role) =>
-    verify(
-      null,
-      reservationStatement(role, facts),
-      c.reviewKeys[role],
-      Buffer.from(signatures[role], 'base64url'),
-    ),
-  );
+  return approvedByBoth(c, signatures, (role) => reservationStatement(role, facts));
 }

@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { limits } from './admission.ts';
 import { type Config, key, scopes } from './contracts.ts';
 import { fingerprint, principal } from './identity.ts';
-import { type authorizations, plannedOperation } from './reservation-proof.ts';
-import { type Reviewer, reviewers, signature } from './review.ts';
+import { plannedOperation } from './reservation-proof.ts';
+import { approvedByBoth, type authorizations, type Reviewer, signature } from './review.ts';
 
 export const deliveryScope = z.enum(['desk-F06', 'desk-F11', 'account-U08', 'account-U91']);
 export type DeliveryScope = z.infer<typeof deliveryScope>;
@@ -89,12 +89,5 @@ export function approvedDelivery(
   d: Delivery,
   signatures: z.infer<typeof authorizations>,
 ) {
-  return reviewers.every((role) =>
-    verify(
-      null,
-      deliveryStatement(role, d),
-      c.reviewKeys[role],
-      Buffer.from(signatures[role], 'base64url'),
-    ),
-  );
+  return approvedByBoth(c, signatures, (role) => deliveryStatement(role, d));
 }

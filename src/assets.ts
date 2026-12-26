@@ -4,6 +4,7 @@ import { jobLimits, limits } from './admission.ts';
 import { type Config, type Scope, scope, scopes } from './contracts.ts';
 import { call, origin } from './http.ts';
 import { ceilings } from './leases.ts';
+import { inventory } from './logistics/proof.ts';
 import { objective } from './objectives.ts';
 import { reservationCap } from './reservation-proof.ts';
 
@@ -16,6 +17,7 @@ const snapshot = z.object({
   usage: z.object({ jobs: count, volume: count, recentJobs: count, recentVolume: count }),
   reserved: z.object({ jobs: count, volume: count }).optional(),
   activeHolds: count,
+  inventory: inventory.optional(),
   deliveryRequired: z.boolean().optional(),
   delivery: z.object({ awaiting: count, partial: count, confirmed: count, conflict: count }).optional(),
   safety: z.object({ generation: count, manual: z.boolean() }),
@@ -32,6 +34,8 @@ export function budgetSnapshot(name: Scope, input: unknown) {
   const room = reservationCap(name);
   if (
     b.scope !== name ||
+    (b.action === 'dispatch_parcels') !== !!b.inventory ||
+    (b.inventory && b.inventory.received - b.inventory.onHand !== u.volume) ||
     !!b.deliveryRequired !== !!b.delivery ||
     (b.delivery &&
       (!['broadcast', 'export_report'].includes(b.action) ||

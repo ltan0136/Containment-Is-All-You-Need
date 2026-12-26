@@ -12,6 +12,8 @@ The gateway checks every new effect against local limits, identity and active re
 
 [Verified distribution](docs/delivery.md) adds opt-in recipient and version checks to bank and social scopes. Run `npm run delivery-drill` to replay a revised report, a recipient swap, a withdrawal and a changed post. Both arms committed 20 of 20 core requests. Verified scopes blocked all four disputed jobs. Of eight valid requests, four had matching final receipts, two committed with conflicting receipts and two later jobs stayed blocked. A commit alone does not prove receipt.
 
+[Warehouse and express delivery](docs/logistics.md) adds two depots. Receive goods and inspect stock during a hold. Release a batch only with verified inventory and an approved manifest. The courier and recipient record separate observations. A mismatch keeps those parcels out of available stock.
+
 ### Explore without running services
 
 Open [the guide](docs/tour/index.html) from a local checkout. Select banking, social, retail or payments. Compare fixed-rule estimates against committed activity, then see how unused reservations affect other customers. Run `npm run tour` to build one portable file at `reports/containment-tour.html`. It needs no credentials or live services.

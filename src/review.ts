@@ -6,6 +6,17 @@ import { type Config, id, key, scope, scopes, ticket } from './contracts.ts';
 export const reviewers = ['security', 'owner'] as const;
 export type Reviewer = (typeof reviewers)[number];
 export const signature = z.string().regex(/^[A-Za-z0-9_-]{86}$/);
+export const authorizations = z.strictObject({ owner: signature, security: signature });
+// Each caller supplies a purpose-specific canonical statement for each role.
+export function approvedByBoth(
+  c: Pick<Config, 'reviewKeys'>,
+  signatures: z.infer<typeof authorizations>,
+  message: (role: Reviewer) => Buffer,
+) {
+  return reviewers.every((role) =>
+    verify(null, message(role), c.reviewKeys[role], Buffer.from(signatures[role], 'base64url')),
+  );
+}
 export const review = z
   .strictObject({
     id,

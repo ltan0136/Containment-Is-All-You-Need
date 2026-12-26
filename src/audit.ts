@@ -36,16 +36,19 @@ export function auditAccess(app: FastifyInstance, db: DatabaseSync) {
           intent?: { job?: unknown };
           job?: unknown;
           source?: unknown;
+          manifest?: unknown;
           withdrawal?: unknown;
         }
       | undefined;
     const p = fields.safeParse(req.params).data;
     const b = fields.safeParse(body?.target ?? body).data;
     const booked = path.startsWith('/v1/reservations') || path === '/v1/reservation-attestations';
-    const delivery = path.startsWith('/v1/delivery');
+    const delivery = path.startsWith('/v1/delivery') || path.startsWith('/v1/parcels');
     const target =
       booked || delivery
-        ? fields.safeParse(body?.intent?.job ?? body?.job ?? body?.source ?? body?.withdrawal).data
+        ? fields.safeParse(
+            body?.intent?.job ?? body?.job ?? body?.source ?? body?.withdrawal ?? body?.manifest,
+          ).data
         : undefined;
     const reservationId = booked ? fields.safeParse(body?.intent).data?.id : undefined;
     const role = actors.get(req) ?? 'unverified';

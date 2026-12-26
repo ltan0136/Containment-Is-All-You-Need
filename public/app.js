@@ -14,6 +14,7 @@ const actions = {
   batch_refund: '批量退款',
   broadcast: '内容群发',
   export_report: '报表外发',
+  dispatch_parcels: '批量出库',
 };
 const events = {
   signal_correlated: '新告警已关联，证据独立保留',
@@ -74,8 +75,20 @@ async function get(path) {
   if (!r.ok) throw new Error(String(r.status));
   return r.json();
 }
-const coreNames = { checkout: '收银', collect: '收款', publish: '发布', statement: '生成报表' };
-const units = { member_rows: '行', cents: '分', recipients: '人次', external_copies: '份' };
+const coreNames = {
+  checkout: '收银',
+  collect: '收款',
+  publish: '发布',
+  statement: '生成报表',
+  receive_stock: '收货入库',
+};
+const units = {
+  member_rows: '行',
+  cents: '分',
+  recipients: '人次',
+  external_copies: '份',
+  parcels: '件',
+};
 const blankDetail = $('details').cloneNode(true);
 let previousList = '',
   previousDetail = '';
@@ -118,6 +131,13 @@ function assetRow(entry) {
   const { usage: u, temporary: t } = b;
   const jobs = t?.jobs ?? o.maxRollingJobs;
   const volume = t?.volume ?? o.maxRollingUnits;
+  if (b.inventory) {
+    const { onHand, staged, transit, delivered, disputed } = b.inventory;
+    status.append(el('span', `在库 ${onHand} · 已签收 ${delivered}`, 'pill review'));
+    if (staged) status.append(el('span', `待揽收 ${staged} 件`, 'pill'));
+    if (transit) status.append(el('span', `运输中 ${transit} 件`, 'pill review'));
+    if (disputed) status.append(el('span', `交接争议 ${disputed} 件`, 'pill conflict'));
+  }
   if (b.delivery) {
     const { awaiting, partial, confirmed, conflict } = b.delivery;
     status.append(el('span', `外发核验 · 已确认 ${confirmed} 笔`, 'pill review'));
@@ -163,18 +183,21 @@ async function inventory(force = false) {
     const awaiting = readable.filter(
       ({ budget: b }) => b.delivery?.awaiting || b.delivery?.partial,
     ).length;
+    const custody = readable.filter(({ budget: b }) => b.inventory?.disputed).length;
     const conflicts = readable.filter(({ budget: b }) => b.delivery?.conflict).length;
     if (restrictions && readable.length === entries.length) {
       stats.push(`事件限制 ${restrictions.held}`, `人工接管 ${restrictions.manual}`);
       if (restrictions.temporary) stats.push(`临时限流 ${restrictions.temporary}`);
       if (awaiting) stats.push(`回执未齐 ${awaiting}`);
+      if (custody) stats.push(`交接争议 ${custody}`);
       if (conflicts) stats.push(`签收不符 ${conflicts}`);
     } else stats.push('限制与接管总数未知');
     stats.push(witnessLive ? '账本在线' : '账本未响应');
     $('scope-stats').textContent = stats.join('　·　');
     $('scope-stats').classList.toggle(
       'warning',
-      conflicts > 0 ||
+      custody > 0 ||
+        conflicts > 0 ||
         !!restrictions?.manual ||
         !restrictions ||
         !witnessLive ||
@@ -232,7 +255,14 @@ function drawDetail(record) {
   const title = el('div', undefined, 'heading');
   title.append(el('h2', `${x.scope}　/　${actions[x.action]}`), tag(x.state));
   const target = el('div', undefined, 'summary');
-  const unit = x.action === 'broadcast' ? '人' : x.action === 'export_report' ? '份' : '分';
+  const unit =
+    x.action === 'dispatch_parcels'
+      ? '件'
+      : x.action === 'broadcast'
+        ? '人'
+        : x.action === 'export_report'
+          ? '份'
+          : '分';
   const format = (n) => (n === null ? '待核对' : `${n} ${unit}`);
   for (const [label, value] of [
     ['业务记录', format(x.expected)],
@@ -254,6 +284,7 @@ function drawDetail(record) {
       cents: '分退款',
       recipients: '人次触达',
       external_copies: '份外发报表',
+      parcels: '件包裹',
     };
     meta.append(
       el(

@@ -22,7 +22,7 @@ import {
 import { settle } from './delivery-status.ts';
 import { authorize, Problem } from './http.ts';
 import { fingerprint, type identities } from './identity.ts';
-import { authorizations } from './reservation-proof.ts';
+import { authorizations } from './review.ts';
 import { safetyReader } from './safety.ts';
 import { attestation, awaitIssuance, witnessed } from './witness.ts';
 

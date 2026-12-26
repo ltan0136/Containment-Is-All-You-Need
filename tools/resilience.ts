@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as pause } from 'node:timers/promises';
 import { jobLimits, limits } from '../src/admission.ts';
-import { type Incident, type Scope, scope, scopes } from '../src/contracts.ts';
+import { comparisonScopes, type Incident, scopes } from '../src/contracts.ts';
 import { call } from '../src/http.ts';
 import { assess } from '../src/objectives.ts';
 import { fixture } from '../tests/stack.ts';
@@ -13,6 +13,7 @@ import { type Attempt, reference, score, verifyRows } from './evaluation.ts';
 import { channel } from './lab-authority.ts';
 import { partition } from './partition.ts';
 
+type Scope = (typeof comparisonScopes)[number];
 const rounds = Number(process.argv[2] ?? 36);
 assert.ok(
   Number.isInteger(rounds) && rounds >= 36 && rounds <= 120,
@@ -119,7 +120,7 @@ try {
       }
     }
     await Promise.all(
-      scope.options.map(async (name) => {
+      comparisonScopes.map(async (name) => {
         await attempt(name, i, 'core');
         await attempt(name, i, 'risk');
       }),
@@ -127,7 +128,7 @@ try {
   }
   const activeMs = Math.round(performance.now() - start);
   assert.ok(activeMs >= jobLimits.windowMs * 2);
-  await Promise.all(scope.options.map((name) => attempt(name, 0, 'legitimate')));
+  await Promise.all(comparisonScopes.map((name) => attempt(name, 0, 'legitimate')));
   const recoveryStart = performance.now();
   await lab.start('control');
   await lab.start('detector');
@@ -142,7 +143,7 @@ try {
       )
       .all();
     const actual = verifyRows(trace, statuses, live);
-    const results = scope.options.map((name) => {
+    const results = comparisonScopes.map((name) => {
       const held = primaries.includes(name);
       const selection = trace.map((x, i) => ({ x, i })).filter(({ x }) => x.scope === name);
       const requests = selection.map((x) => x.x);

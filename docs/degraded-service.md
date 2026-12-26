@@ -1,6 +1,6 @@
 # Provisional service when a gateway is unavailable
 
-The independent outlet accepts a bounded set of **core intents** into its own SQLite database. A successful intake response means the outlet saved a request. It does not mean a checkout, collection, publication or statement was completed. A trusted gateway journal remains the sole commit point. No external fulfillment is performed.
+The independent outlet accepts a bounded set of **core intents** into its own SQLite database. A successful intake response means the outlet saved a request. It does not mean a checkout, collection, publication, statement or warehouse receipt was completed. A trusted gateway journal remains the sole commit point. No external fulfillment is performed.
 
 The original synchronous sale and export APIs still report uncertainty on gateway loss. Use the separate intake endpoint only when the caller explicitly accepts deferred completion. Never create a new ID after a lost acknowledgement.
 
@@ -18,6 +18,7 @@ Use the front credential at the outlet. The default Compose shop binds to `store
 | Collection | 100,000 | 1,000,000 | cents |
 | Publication | 100 | 1,000 | recipients |
 | Statement | 5 | 50 | external copies |
+| [Warehouse receipt](logistics.md) | 100 | 1,000 | parcels |
 
 These example lab ceilings are independent of sensitive-operation budgets. No more than 100 requests can be pending at an outlet. The outlet does not accept requested actions or scope changes. Unknown delivery outcomes retry with the original payload and ID, at most eight at a time, with a delay increasing from 500 ms to 30 seconds. It stops starting deliveries after five minutes. An in-flight write may still finish. Denials, malformed acknowledgements, local receipt conflicts and expired items require review. Review records are retained, with no automatic redelivery. A local acknowledgement cannot override a revoked gateway identity.
 

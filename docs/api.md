@@ -13,6 +13,14 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | 8411 | POST `/v1/safety/prepare` | guardian | Prepare return facts for one scope and reference |
 | 8411 | POST `/v1/safety/resume` | guardian | Return after two signatures, a ledger match and a trial |
 | 8413 | POST `/v1/intake`, GET `/v1/intake/{requestId}` and POST `/v1/intake/{requestId}/confirm` | outlet front | [Provisional core requests and readback](degraded-service.md) |
+| 8411 | GET `/v1/stock/{scope}/{ref}` | named depot client | [Lot balances](logistics.md) without package identifiers |
+| 8411 | POST `/v1/parcels/prepare` | named depot client | Bind the order to the packing list and current stock |
+| 8411 | POST `/v1/parcels/check` | inspector | Check the proposed shipment against current facts |
+| 8412 | POST `/v1/parcels/attestations` | receipt_reader | Attest to original units for this shipment |
+| 8411 | POST `/v1/parcels/dispatch` | named depot client | Commit a witnessed and approved order once |
+| 8412 | POST `/v1/parcels/scans` | courier or recipient | Record pickup or subsequent delivery with the matching role |
+| 8412 | GET `/v1/parcels/scans/{tracking}/{stage}` | receipt_reader | Retrieve signed observed packing list digest |
+| 8411 | POST `/v1/parcels/reconcile` | registrar | Transfer verified evidence and record custody status |
 | 8412 | POST `/v1/delivery/observations` | accounting | Append one [cumulative observation](delivery.md#from-a-commit-to-confirmed-receipt) |
 | 8412 | GET `/v1/delivery/receipts/{dispatchId}` | receipt_reader | Sign the latest observed set digest and metadata |
 | 8411 | POST `/v1/delivery/confirm` | registrar | Relay witnessed progress without granting a new distribution |

@@ -77,7 +77,7 @@ npm run operator -- viewer
 当前按三个阶段推进。
 
 1. **已知风险处置。** 本版覆盖已知行为规则、局部限制、业务连续性、审批与核验恢复。[容器集成演练](docs/telemetry.md)通过 Wazuh Agent、Manager 和 OpenTelemetry Collector 处理合成事件。真实历史记录仍需在授权和脱敏后独立对照。
-2. **辅助决策。** 启动服务后用 `npm run advise -- store-A17` 查看[只读研判与负载预测](docs/analysis.md)。运行 `npm run benchmark` 对照固定规则、预测误差和限流建议可能误伤的业务量。模型没有审批权限。合成样本上的表现不能代表真实业务。
+2. **辅助决策和有限自治。** 启动服务后用 `npm run advise -- store-A17` 查看[只读研判与负载预测](docs/analysis.md)。运行 `npm run benchmark` 对照固定规则、预测误差和建议可能误伤的业务量。[自动限流](docs/autonomy.md)默认关闭。启用后，网关独立复核，只允许对指定范围的敏感操作每分钟收紧一次，每次 15 秒。模型没有审批和恢复权限。
 3. **持续失守下的运营。** 需要独立身份与控制通道、跨主机故障演练和业务损失评估。本地进程隔离无法证明主机失陷后的安全性。
 
 本项目还没有选择原创代码的开源许可证。第三方组件声明见 [NOTICE](NOTICE)。

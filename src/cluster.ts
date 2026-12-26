@@ -18,11 +18,11 @@ export const capabilities: Record<Service, Role[]> = {
     'security',
     'owner',
   ],
-  gateway: ['analyst', 'registrar', 'journal', 'client', 'executor', 'release'],
+  gateway: ['proposer', 'analyst', 'registrar', 'journal', 'client', 'executor', 'release'],
   ledger: ['accounting', 'receipt_reader'],
   detector: ['detector', 'journal'],
 };
-const dedicated: readonly Role[] = ['analyst', 'otel', 'wazuh', 'release', 'registrar'];
+const dedicated: readonly Role[] = ['proposer', 'analyst', 'otel', 'wazuh', 'release', 'registrar'];
 export function localConfig(dir = resolve('.guard'), ephemeral = false): Config {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const path = join(dir, 'tokens.json');

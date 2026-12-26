@@ -47,7 +47,12 @@ export function admission(db: DatabaseSync) {
       usage: totals,
     };
   }
-  function check(scope: Scope, quantity: number, now: number) {
+  function check(
+    scope: Scope,
+    quantity: number,
+    now: number,
+    temporary?: { jobs: number; volume: number } | null,
+  ) {
     const ceiling = limits[scopes[scope].risk];
     if (quantity > ceiling.single) throw new Problem(423, 'job_limit');
     const u = read(scope, now).usage;
@@ -55,6 +60,11 @@ export function admission(db: DatabaseSync) {
       throw new Problem(423, 'cumulative_limit');
     if (Number(u.recentJobs) >= jobLimits.window || Number(u.recentVolume) + quantity > ceiling.window)
       throw new Problem(423, 'window_limit');
+    if (
+      temporary &&
+      (Number(u.recentJobs) >= temporary.jobs || Number(u.recentVolume) + quantity > temporary.volume)
+    )
+      throw new Problem(423, 'temporary_limit');
   }
   return { read, check };
 }

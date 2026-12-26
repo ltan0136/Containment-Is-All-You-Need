@@ -98,6 +98,7 @@ export const roles = [
   'wazuh',
   'otel',
   'analyst',
+  'proposer',
   'journal',
   'receipt_reader',
   'client',
@@ -145,6 +146,7 @@ export interface Incident extends Hold {
 export type Service = 'gateway' | 'ledger' | 'control' | 'detector';
 export interface Config {
   network?: 'compose';
+  autonomy?: Scope;
   dir: string;
   ports: Record<Exclude<Service, 'detector'>, number>;
   tokens: Tokens;

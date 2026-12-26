@@ -18,6 +18,7 @@ import { database, transaction } from '../db.ts';
 import { authorize, Problem, server } from '../http.ts';
 import { identities, identityUpgrade } from '../identity.ts';
 
+import { leases, leaseUpgrade } from '../leases.ts';
 import { reviewers, signedReview, validVote } from '../review.ts';
 
 const command = z.strictObject({ target: hold, ref: key, approval: signedReview.optional() });
@@ -40,9 +41,11 @@ export function gateway(c: Config) {
     'CREATE TABLE authorized_trials(id TEXT PRIMARY KEY REFERENCES holds(id),proof TEXT NOT NULL) STRICT;',
     auditUpgrade + identityUpgrade,
     'CREATE INDEX observation_window ON operations(scope,action,at);',
+    leaseUpgrade,
   ]);
   const budget = admission(db);
   const sample = observations(db);
+  const temporary = leases(db, c.autonomy, sample);
   const app = server(c.network ? 'gateway' : undefined);
   auditAccess(app, db);
   const authorizeClient = identities(app, db, c);
@@ -97,7 +100,7 @@ export function gateway(c: Config) {
       if (!anchor) throw new Problem(409, 'missing_reference');
       if (!trialId && active.get(o.scope, o.action)?.n) throw new Problem(423, 'scoped_hold');
       exposure = exposureOf(o, Number(anchor.units));
-      if (!trialId) budget.check(o.scope, exposure, now);
+      if (!trialId) budget.check(o.scope, exposure, now, temporary.active(o.scope, now));
     } else if (anchor) throw new Problem(409, 'duplicate_reference');
     const seq = insert.run(
       o.scope,
@@ -128,10 +131,19 @@ export function gateway(c: Config) {
     authorize(req, c.tokens, 'analyst');
     return sample(z.object({ scope }).parse(req.params).scope, Date.now());
   });
+  app.post('/v1/proposals', async (req) => {
+    authorize(req, c.tokens, 'proposer');
+    return transaction(db, () => temporary.request(req.body, Date.now()));
+  });
   app.get('/v1/budgets/:scope', async (req) => {
     authorize(req, c.tokens, 'executor');
     const name = z.object({ scope }).parse(req.params).scope;
-    return { ...budget.read(name, Date.now()), activeHolds: active.get(name, scopes[name].risk)?.n };
+    const now = Date.now();
+    return {
+      ...budget.read(name, now),
+      temporary: temporary.active(name, now),
+      activeHolds: active.get(name, scopes[name].risk)?.n,
+    };
   });
   app.get('/v1/journal', async (req) => {
     authorize(req, c.tokens, 'journal');

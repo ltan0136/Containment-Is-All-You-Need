@@ -21,6 +21,7 @@ The launcher creates `.guard/tokens.json`, readable by the local account. Use `n
 | 8411 | POST `/v1/releases` | release | Retire one tried hold ID |
 | 8411 | GET `/v1/budgets/{scope}` | executor | Read rolling and cumulative usage and ceilings |
 | 8411 | GET `/v1/observations/{scope}` | analyst | Numeric aggregates from two adjacent windows, without identifiers or free text |
+| 8411 | POST `/v1/proposals` | proposer | Request a [temporary rolling limit](autonomy.md) with UUID `id`, `scope`, `request` set to `tighten`, epoch milliseconds `observedAt` and numeric `observation` |
 | 8412 | POST `/v1/receipts` | accounting | Commit the counterparty observation |
 | 8412 | GET `/v1/records/{scope}/{ref}` | receipt_reader | Observed amount or count |
 | 8412 | POST `/v1/adjustments` | accounting | Append a financial correction to an existing receipt |

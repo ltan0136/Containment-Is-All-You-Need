@@ -6,6 +6,27 @@
 
 [中文结构图](tour/architecture.zh-CN.svg) · [Interactive worked examples](tour/README.md)
 
+## Service continuity
+
+[Service commitments](enterprise.md) define the outcomes and the evidence still needed. Different components answer different operational questions.
+
+```mermaid
+flowchart LR
+    I[Outlet intake] -->|Original request| G[Gateway]
+    I -->|Deferred only| Q[Bounded local queue]
+    Q -->|Same key| G
+    G -->|Durable effects| J[Journal]
+    J --> D[Detector]
+    D --> C[Controller]
+    C -->|Request a hold| G
+    H[Direct manual takeover] --> G
+    L[Enrolled ledger] -->|Independent evidence| R[Reviewed recovery]
+    A[Security and business reviewers] --> R
+    R -->|Trial and readback| G
+```
+
+Follow one request through both the outlet and the journal. The queue records a promise to attempt delivery. A journal row establishes a local commit. The hold readback establishes a restriction. Each fact has its own authority. A separate receipt is needed for external outcomes. Loss of the controller and loss of trust in the controller require different evidence.
+
 ## Where decisions live
 
 | Process | Durable records | What still works if it stops |

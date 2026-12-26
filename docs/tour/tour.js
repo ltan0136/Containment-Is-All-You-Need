@@ -45,11 +45,11 @@ const labels = {
   scenes: ['业务场景', 'Scenarios'],
   design: ['系统结构', 'Architecture'],
   run: ['复现实验', 'Reproduce'],
-  lab: ['自主网络防御实验室', 'Autonomous cyber defense lab'],
+  lab: ['企业自主防御与持续运行系统', 'Autonomous enterprise defense and continuity'],
   title: ['控制服务掉线，业务能否继续？', 'Can business continue without the controller?'],
   lead: [
-    '银行继续出具报表，同时暂停有争议的外发。门店继续收银，同时限制会员资料导出。用相同的请求检验每项决定。',
-    'Keep issuing statements while a disputed report stays on hold. Keep taking payments while member exports are restricted. Test each decision against the same requests.',
+    '控制器失联时，网关仍执行本地限制。网关也失联时，部分请求只能暂存。沿着一笔业务，分清哪些已经完成、哪些仍有风险、谁能批准恢复。',
+    'When central control fails, local restrictions remain in force. If the gateway also fails, some requests can only be queued. Follow the work to see what completed, what remains at risk and who can authorize recovery.',
   ],
   art: [
     '门店的收银通道保持畅通，外发报表的支路关闸。',

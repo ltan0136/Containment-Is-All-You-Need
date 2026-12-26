@@ -2,19 +2,23 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**v1.7.1 · A reproducible lab for autonomous cyber defense**　[Threat model](docs/threat-model.md) · [Verification](docs/verification.md) · [Security](SECURITY.md)
+**v1.7.1 · Autonomous enterprise defense and business continuity**　[Roadmap and acceptance criteria](docs/enterprise.md) · [Threat model](docs/threat-model.md) · [Security](SECURITY.md)
 
-**A bank desk can keep issuing statements while disputed external deliveries stay on hold. A store can keep taking payments while bulk exports stop.** What happens if the controller goes offline before the incident is resolved?
+**Central control is down. Are stores still taking payments? Which requests are waiting, which restrictions took effect, and who can safely restore service?**
+
+Our goal is to keep designated services operating under sustained attack and partial compromise, limit cumulative harm and preserve a trusted takeover path. This single-host lab uses synthetic data. Recovery after loss of trust in the host remains unverified.
 
 ![An open business lane and a separately gated report delivery at a local gateway](docs/tour/continuity.jpg)
 
-[Explore five scenarios](docs/tour/README.md) · [See the architecture](docs/architecture.md) · [Inspect a recovery drill](docs/restore.md)
+| Capability | Working mechanism | Evidence still needed |
+| --- | --- | --- |
+| Service delivery | The gateway commits each effect. Outlets can queue bounded provisional requests separately. | On-time completion from intake to confirmation, backlog and longest interruption |
+| Autonomous defense | Local limits and existing holds survive controller loss. Model action is off by default. | Timely reduction of new harm with acceptable collateral interruption |
+| Trusted control | Direct takeover, independent ledger, two reviewers, a rollback-only trial and readback | An independently administered recovery path when the controller can no longer be trusted |
 
-The gateway checks every new effect against local limits, identity and active restrictions. An optional model can request a temporary reduction in capacity. Recovery requires independent records, two signatures, a rollback-only trial and readback. These are synthetic businesses with real HTTP requests, process failures and SQLite transactions. Keep customer data and production systems outside the lab.
+**Current priority**　Let operators verify progress, backlog and restrictions when the controller is unreachable. Follow the same service through containment, degradation and recovery. The five business domains test these shared commitments.
 
-[Verified distribution](docs/delivery.md) adds opt-in recipient and version checks to bank and social scopes. Run `npm run delivery-drill` to replay a revised report, a recipient swap, a withdrawal and a changed post. Both arms committed 20 of 20 core requests. Verified scopes blocked all four disputed jobs. Of eight valid requests, four had matching final receipts, two committed with conflicting receipts and two later jobs stayed blocked. A commit alone does not prove receipt.
-
-[Warehouse and express delivery](docs/logistics.md) adds two depots. A custody dispute suspends dispatch at one depot while both keep receiving goods.
+[Architecture](docs/architecture.md) · [Evidence](docs/verification.md) · [Interactive guide](docs/tour/README.md) · [Recovery exercise](docs/restore.md)
 
 ### Explore without running services
 
@@ -22,7 +26,7 @@ Open [the guide](docs/tour/index.html) from a local checkout and choose **Englis
 
 <a name="guide-verify"></a>
 
-## Run the incident
+## Verify current behavior and costs
 
 [简体中文 ↗](README.zh-CN.md#guide-verify)
 
@@ -61,9 +65,13 @@ The fixed rule is calculated on identical demand. The gateway results are checke
 
 <a name="guide-parcels"></a>
 
-## Where did the parcels go?
+## What reached the recipient after a commit?
 
 [简体中文 ↗](README.zh-CN.md#guide-parcels)
+
+[Verified distribution](docs/delivery.md) adds opt-in recipient and version checks to bank and social scopes. Run `npm run delivery-drill` to replay a revised report, a recipient swap, a withdrawal and a changed post. Both arms committed 20 of 20 core requests. Verified scopes blocked all four disputed jobs. Of eight valid requests, four had matching final receipts, two committed with conflicting receipts and two later jobs stayed blocked. A commit alone does not prove receipt.
+
+[Warehouse and express delivery](docs/logistics.md) adds two depots. A custody dispute suspends dispatch at one depot while both keep receiving goods.
 
 ![Warehouse staff receive goods while one parcel waits behind a barrier and a courier completes a separate delivery](docs/tour/warehouse.jpg)
 
@@ -78,7 +86,7 @@ Each balance includes two initial lots totaling 40 parcels, four queued receipts
 
 <a name="guide-stages"></a>
 
-## Reproduce each stage
+## Evidence for the three stages
 
 [简体中文 ↗](README.zh-CN.md#guide-stages)
 

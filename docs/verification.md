@@ -1,5 +1,7 @@
 # What is verified
 
+[Service commitments and open acceptance criteria](enterprise.md) · [中文路线](enterprise.zh-CN.md)
+
 The three stages share a requirement. An interruption should remain bounded in scope, cost and authority. Each experiment states what is simulated, what actually crosses a process boundary and which durable effects are checked. See the [trust model](../SECURITY.md) before interpreting results.
 
 ## Reproduce

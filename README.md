@@ -17,13 +17,13 @@ Our goal is to keep designated services operating under sustained attack and par
 
 | Capability | Working mechanism | Evidence still needed |
 | --- | --- | --- |
-| Service delivery | The gateway commits each effect. Outlets can queue bounded provisional requests separately. | On-time completion from intake to confirmation and longest interruption |
+| Service delivery | The gateway commits each effect. Outlets can queue bounded provisional requests separately. | Long interruptions and real service deadlines under sustained load |
 | Autonomous defense | Local limits and existing holds survive controller loss. Model action is off by default. | Timely reduction of new harm with acceptable collateral interruption |
 | Trusted control | Direct takeover, independent ledger, two reviewers, a rollback-only trial and readback | An independently administered recovery path when the controller can no longer be trusted |
 
 **Check an interrupted service.** In a second terminal beside `npm start`, run [`npm run status`](docs/status.md). The gateway reports recent core commits and the limits it enforces. In the [Compose setup](docs/compose.md), `docker compose run --rm --no-deps status` also reads the outlet’s oldest pending and unresolved work. Missing evidence stays unknown. Neither command needs the controller or a write credential.
 
-**Next acceptance criterion.** Account for each request due, from intake through confirmation, including delays during recovery. The five domains test these shared commitments.
+**Measure the whole wait.** Run [`npm run service:drill`](docs/enterprise.md#measure-the-whole-wait) to check 40 requests across five domains, from submission at the outlet to confirmation at the gateway. The exercise separates missed business deadlines from slow replay after recovery and assigns follow-up to the relevant team.
 
 [Architecture](docs/architecture.md) · [Evidence](docs/verification.md) · [Interactive guide](docs/tour/README.md) · [Recovery exercise](docs/restore.md)
 

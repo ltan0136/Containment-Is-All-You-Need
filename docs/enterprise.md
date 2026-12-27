@@ -42,7 +42,24 @@ Work can span all three stages. Stage one now has live observations. A snapshot 
 | Harm and cost | No new sensitive effects in held scopes during measurement. Eight legitimate sensitive denials versus four estimated with fixed rules | Exposure over the entire incident and the scope and duration of wrongful restrictions. Keep cents, rows, recipients and copies separate. |
 | Control and recovery | The [restore exercise](restore.md) checks stale decisions, duplicate requests and incomplete copies | Time for an independent operator to take control, the last verifiable commit, and missing or repeated effects after recovery. Include human waiting time. |
 
-A known duplicate debit, a prohibited commit under an active hold or an unverified release fails the run. Missing evidence leaves the affected result unknown. It cannot pass. The current 30-second limit covers settlement after gateway readiness only. Service owners must set any real deadlines, loss tolerances and recovery objectives separately.
+A known duplicate debit, a prohibited commit under an active hold or an unverified release fails the run. Missing evidence leaves the affected result unknown. It cannot pass. The existing resilience exercise applies its 30-second limit only after gateway readiness. The separate service drill below also measures the earlier wait. Service owners must set any real deadlines, loss tolerances and recovery objectives separately.
+
+## Measure the whole wait
+
+Run the local lab with the controller and detector stopped. Ten outlets submit four requests each while the gateway is unavailable. Restart the outlets, verify pending work and restore the gateway. No live installation, model, external account or release authority is involved.
+
+```sh
+npm run service:drill
+npm run service:drill -- --outage-ms 5000 --deadline-ms 4500
+```
+
+The second command intentionally misses its deadline and exits 1. It inserts five seconds before restart after all requests have queued. Both runs keep the existing 30-second post-readiness objective. The configurable business deadline defaults to 30 seconds and accepts 1–300000 ms. The additional pause accepts 0–5000 ms. These are illustrative lab limits.
+
+- **Service owners** see the whole wait on one monotonic clock, starting immediately before submission and ending after outlet status and matching gateway confirmation are observed. It includes polling time. The interval from the stop request to readiness includes shutdown, setup and restart. Neither interval measures an external settlement or the longest production interruption.
+- **Recovery operations** see a separate interval from gateway readiness to each observed confirmation. A quick replay cannot erase an earlier delay. Either missed objective fails the run.
+- **Reconciliation** matches the planned workload with independent reads of the outlet receipt and gateway journal, including sequence, action, reference and quantity. Duplicate or conflicting effects fail. Missing evidence stays unknown. The JSON omits all per-request identifiers. Team labels suggest review only.
+
+`onTime` covers verified tasks in the planned workload, including early completions. `due` covers only deadlines reached when observation stops. A missing start makes that denominator unknown. `dueOnTimeRate` is null with no due work or incomplete reconciliation. A verified breach takes precedence over unknowns, which remain visible. Exit 0 requires both objectives and complete evidence. Exit 2 indicates unknown or an unavailable exercise. An aborted lab produces no success report.
 
 ## Development order
 

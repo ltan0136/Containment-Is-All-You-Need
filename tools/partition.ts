@@ -11,7 +11,35 @@ import { fingerprint } from '../src/identity.ts';
 import { objective } from '../src/objectives.ts';
 import { shop } from '../src/services/shop.ts';
 
-export async function partition(lab: Cluster, names: readonly Scope[] = comparisonScopes) {
+export function deferredItems(name: Scope) {
+  return Array.from({ length: objective(name).minDeferred }, (_, j) => ({
+    requestId: `queued-${name}-${j}`,
+    ref: `deferred-${j}`,
+    units: 1,
+  }));
+}
+
+export type IntakeTiming = {
+  scope: Scope;
+  requestId: string;
+  ref: string;
+  units: number;
+  offered: number;
+  confirmed?: number;
+  seq?: number;
+};
+export type PartitionStudy = {
+  delayMs: number;
+  requests: Map<string, IntakeTiming>;
+  stopped?: number;
+  ready?: number;
+};
+
+export async function partition(
+  lab: Cluster,
+  names: readonly Scope[] = comparisonScopes,
+  study?: PartitionStudy,
+) {
   const c = lab.config;
   const outlets = new Map<Scope, ReturnType<typeof shop>>();
   const sites = names.map((name, i) => ({
@@ -20,11 +48,7 @@ export async function partition(lab: Cluster, names: readonly Scope[] = comparis
     dir: join(c.dir, name),
     front: randomBytes(32).toString('hex'),
     token: randomBytes(32).toString('hex'),
-    items: Array.from({ length: objective(name).minDeferred }, (_, j) => ({
-      requestId: `queued-${name}-${j}`,
-      ref: `deferred-${j}`,
-      units: 1,
-    })),
+    items: deferredItems(name),
   }));
   async function close() {
     await Promise.all([...outlets.values()].map((app) => app.close()));
@@ -66,11 +90,13 @@ export async function partition(lab: Cluster, names: readonly Scope[] = comparis
     });
     assert.equal(r.status, 200);
   }
+  if (study) study.stopped = performance.now();
   await lab.stop('gateway');
   try {
     await start();
     for (const s of sites) {
       for (const item of s.items) {
+        study?.requests.set(item.requestId, { scope: s.name, ...item, offered: performance.now() });
         const data = await send(s, item, true);
         assert.equal(data.state, 'pending');
         assert.equal(data.seq, null);
@@ -89,8 +115,10 @@ export async function partition(lab: Cluster, names: readonly Scope[] = comparis
     } finally {
       check.close();
     }
+    if (study?.delayMs) await pause(study.delayMs);
     await lab.start('gateway');
     const restored = performance.now();
+    if (study) study.ready = restored;
     const results = await Promise.all(
       sites.map(async (s) => {
         for (const item of s.items) {
@@ -106,6 +134,12 @@ export async function partition(lab: Cluster, names: readonly Scope[] = comparis
               );
               assert.equal(receipt.status, 200);
               assert.deepEqual(receipt.data, { seq: r.seq, replayed: true });
+              if (study) {
+                const timing = study.requests.get(item.requestId);
+                assert.ok(timing);
+                timing.confirmed = performance.now();
+                timing.seq = r.seq;
+              }
               break;
             }
             assert.equal(r.state, 'pending');
